@@ -2,8 +2,6 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path('', views.home, name='home'),
-
     # Auth
     path('register/', views.register, name='register'),
     path('login/', views.login_view, name='login'),
@@ -22,7 +20,7 @@ urlpatterns = [
     path('categories/<uuid:pk>/edit/', views.category_update, name='category_update'),
     path('categories/<uuid:pk>/delete/', views.category_delete, name='category_delete'),
 
-    # Carrito
+    # Carrito (Commit 2)
     path('cart/', views.cart_detail, name='cart_detail'),
     path('cart/add/<uuid:pk>/', views.cart_add, name='cart_add'),
     path('cart/remove/<uuid:pk>/', views.cart_remove, name='cart_remove'),

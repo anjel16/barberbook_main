@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import HttpResponseForbidden
+from django.views.decorators.http import require_POST
 
 from .forms import RegisterForm, ProductForm, CategoryForm
 from .models import User, Product, Category, Cart, CartItem
@@ -217,26 +218,39 @@ def category_delete(request, pk):
 
 
 # =====================================
-# 🛒 CARRITO DE COMPRAS
+# 🛒 CARRITO DE COMPRAS (COMMIT 2)
 # =====================================
 @login_required(login_url='login')
 def cart_detail(request):
     cart, _ = Cart.objects.get_or_create(user=request.user)
     items = CartItem.objects.filter(cart=cart).select_related('product')
-    total = sum(item.product.price * item.quantity for item in items)
+    items_con_subtotal = [
+        {
+            'item': item,
+            'subtotal': getattr(item, 'subtotal', item.product.price * item.quantity),
+        }
+        for item in items
+    ]
+    total = getattr(cart, 'total', sum(entry['subtotal'] for entry in items_con_subtotal))
 
     return render(request, 'store/cart.html', {
         'cart': cart,
         'items': items,
+        'items_con_subtotal': items_con_subtotal,
         'total': total,
     })
 
 
 @login_required(login_url='login')
+@require_POST
 def cart_add(request, pk):
     product = get_object_or_404(Product, pk=pk)
 
-    if product.stock <= 0:
+    if hasattr(product, 'is_available') and not product.is_available:
+        messages.error(request, 'Este producto no está disponible.')
+        return redirect('home')
+
+    if getattr(product, 'stock', 0) <= 0:
         messages.error(request, 'Este producto está agotado.')
         return redirect('home')
 
@@ -248,7 +262,7 @@ def cart_add(request, pk):
             item.quantity += 1
             item.save()
         else:
-            messages.error(request, f'Solo hay {product.stock} unidades disponibles en stock.')
+            messages.warning(request, f'Solo hay {product.stock} unidades disponibles en stock.')
             return redirect('home')
 
     messages.success(request, f'"{product.name}" se agregó a tu carrito.')

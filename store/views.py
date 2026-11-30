@@ -218,7 +218,7 @@ def category_delete(request, pk):
 
 
 # =====================================
-# 🛒 CARRITO DE COMPRAS (COMMIT 2)
+# 🛒 CARRITO DE COMPRAS (COMMIT 2 Y 3)
 # =====================================
 @login_required(login_url='login')
 def cart_detail(request):
@@ -227,17 +227,17 @@ def cart_detail(request):
     items_con_subtotal = [
         {
             'item': item,
-            'subtotal': getattr(item, 'subtotal', item.product.price * item.quantity),
+            'subtotal': item.subtotal,
         }
         for item in items
     ]
-    total = getattr(cart, 'total', sum(entry['subtotal'] for entry in items_con_subtotal))
 
     return render(request, 'store/cart.html', {
         'cart': cart,
         'items': items,
         'items_con_subtotal': items_con_subtotal,
-        'total': total,
+        'subtotal_general': cart.subtotal_general,
+        'total': cart.total,
     })
 
 
@@ -246,16 +246,16 @@ def cart_detail(request):
 def cart_add(request, pk):
     product = get_object_or_404(Product, pk=pk)
 
-    if hasattr(product, 'is_available') and not product.is_available:
-        messages.error(request, 'Este producto no está disponible.')
-        return redirect('home')
-
-    if getattr(product, 'stock', 0) <= 0:
-        messages.error(request, 'Este producto está agotado.')
+    if not product.is_available or product.stock <= 0:
+        messages.error(request, 'Este producto no está disponible o está agotado.')
         return redirect('home')
 
     cart, _ = Cart.objects.get_or_create(user=request.user)
-    item, created = CartItem.objects.get_or_create(cart=cart, product=product)
+    item, created = CartItem.objects.get_or_create(
+        cart=cart,
+        product=product,
+        defaults={'unit_price': product.price, 'quantity': 1}
+    )
 
     if not created:
         if item.quantity < product.stock:
@@ -270,8 +270,52 @@ def cart_add(request, pk):
 
 
 @login_required(login_url='login')
-def cart_remove(request, pk):
+@require_POST
+def cart_update(request, pk):
+    # Seguridad estricta: solo permite modificar ítems del carrito del usuario autenticado
     item = get_object_or_404(CartItem, pk=pk, cart__user=request.user)
+    action = request.POST.get('action')
+
+    if action == 'increase':
+        if item.quantity + 1 <= item.product.stock:
+            item.quantity += 1
+            item.save()
+            messages.success(request, f'Cantidad actualizada de "{item.product.name}".')
+        else:
+            messages.warning(request, f'Stock máximo alcanzado ({item.product.stock} disponibles).')
+
+    elif action == 'decrease':
+        if item.quantity - 1 > 0:
+            item.quantity -= 1
+            item.save()
+            messages.success(request, f'Cantidad actualizada de "{item.product.name}".')
+        else:
+            messages.warning(request, 'La cantidad mínima es 1. Si deseas quitarlo, usa el botón Eliminar.')
+
+    else:
+        # Soporte opcional por si se envía una cantidad directa por input numérico
+        try:
+            new_quantity = int(request.POST.get('quantity', item.quantity))
+            if new_quantity <= 0:
+                messages.warning(request, 'La cantidad debe ser mayor que cero.')
+            elif new_quantity > item.product.stock:
+                messages.warning(request, f'Solo hay {item.product.stock} unidades disponibles.')
+            else:
+                item.quantity = new_quantity
+                item.save()
+                messages.success(request, f'Cantidad actualizada de "{item.product.name}".')
+        except (ValueError, TypeError):
+            messages.error(request, 'Cantidad no válida.')
+
+    return redirect('cart_detail')
+
+
+@login_required(login_url='login')
+@require_POST
+def cart_remove(request, pk):
+    # Seguridad estricta: solo permite eliminar ítems del carrito del usuario autenticado
+    item = get_object_or_404(CartItem, pk=pk, cart__user=request.user)
+    product_name = item.product.name
     item.delete()
-    messages.success(request, 'Producto eliminado del carrito.')
+    messages.success(request, f'"{product_name}" fue eliminado de tu carrito.')
     return redirect('cart_detail')

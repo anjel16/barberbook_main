@@ -2,6 +2,7 @@ import uuid
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 
+
 # =========================
 # 👤 Usuario
 # =========================
@@ -49,6 +50,10 @@ class Product(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
 
+    @property
+    def is_available(self):
+        return self.stock > 0
+
     def __str__(self):
         return self.name
 
@@ -59,11 +64,11 @@ class Product(models.Model):
 class Cart(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    user = models.ForeignKey(
+    user = models.OneToOneField(
         User,
         on_delete=models.CASCADE,
-        related_name='carts'
-    )  # 1:N
+        related_name='cart'
+    )  # 1:1 (Un carrito exclusivo por usuario autenticado)
 
     products = models.ManyToManyField(
         Product,
@@ -72,9 +77,18 @@ class Cart(models.Model):
     )
 
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    @property
+    def subtotal_general(self):
+        return sum(item.subtotal for item in self.items.all())
+
+    @property
+    def total(self):
+        return self.subtotal_general
 
     def __str__(self):
-        return f"Cart {self.id} - {self.user}"
+        return f"Cart {self.id} - {self.user.username}"
 
 
 # =========================
@@ -83,13 +97,31 @@ class Cart(models.Model):
 class CartItem(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    cart = models.ForeignKey(Cart, on_delete=models.CASCADE)
-    product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    cart = models.ForeignKey(
+        Cart,
+        on_delete=models.CASCADE,
+        related_name='items'
+    )
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE
+    )
 
     quantity = models.PositiveIntegerField(default=1)
+    unit_price = models.DecimalField(max_digits=10, decimal_places=2)
+    added_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        unique_together = ('cart', 'product')
+        constraints = [
+            models.UniqueConstraint(
+                fields=['cart', 'product'],
+                name='unique_product_per_cart'
+            )
+        ]
+
+    @property
+    def subtotal(self):
+        return self.unit_price * self.quantity
 
     def __str__(self):
-        return f"{self.product} x {self.quantity}"
+        return f"{self.product.name} x {self.quantity}"

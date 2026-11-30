@@ -15,22 +15,23 @@ class CategoryAdmin(admin.ModelAdmin):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ('name', 'price', 'stock', 'owner')
+    list_display = ('name', 'price', 'stock', 'is_available', 'owner')
     list_filter = ('categories',)
     search_fields = ('name',)
 
 
 class CartItemInline(admin.TabularInline):
     model = CartItem
-    extra = 1
+    extra = 0
+    readonly_fields = ('subtotal',)
 
 
 @admin.register(Cart)
 class CartAdmin(admin.ModelAdmin):
-    list_display = ('id', 'user', 'created_at')
+    list_display = ('id', 'user', 'created_at', 'updated_at', 'total')
     inlines = [CartItemInline]
 
 
 @admin.register(CartItem)
 class CartItemAdmin(admin.ModelAdmin):
-    list_display = ('cart', 'product', 'quantity')
+    list_display = ('id', 'cart', 'product', 'quantity', 'unit_price', 'subtotal')

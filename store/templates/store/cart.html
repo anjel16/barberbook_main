@@ -1,4 +1,3 @@
-
 {% extends 'store/base.html' %}
 
 {% block title %}Mi carrito | BarberBook{% endblock %}
@@ -43,12 +42,31 @@
         color: black;
         border: none;
         font-weight: bold;
-        padding: 10px 18px;
+        padding: 12px 18px;
         border-radius: 6px;
+        transition: 0.3s;
+        cursor: pointer;
     }
 
     .gold-btn:hover {
         background: #d6ae65;
+    }
+
+    .outline-gold-btn {
+        background: transparent;
+        color: #d6ae65;
+        border: 1px solid #b58a3b;
+        font-weight: bold;
+        padding: 12px 18px;
+        border-radius: 6px;
+        transition: 0.3s;
+        text-align: center;
+        display: block;
+    }
+
+    .outline-gold-btn:hover {
+        background: #b58a3b;
+        color: black;
     }
 
     .quantity-btn {
@@ -58,6 +76,7 @@
         width: 35px;
         height: 35px;
         border-radius: 5px;
+        cursor: pointer;
     }
 
     .summary {
@@ -71,103 +90,77 @@
 
 <div class="cart-container">
 
-    <h1 class="cart-title">
-        <i class="bi bi-cart3"></i> MI CARRITO
+    <h1 class="cart-title text-3xl">
+        🛒 MI CARRITO
     </h1>
 
     {% if items %}
 
-    <div class="row">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
         <!-- LISTA DE PRODUCTOS -->
-        <div class="col-lg-8">
+        <div class="lg:col-span-8">
 
             {% for item in items %}
 
-            <div class="card cart-card">
-                <div class="card-body">
+            <div class="cart-card p-5">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
 
-                    <div class="row align-items-center">
-
-                        <!-- IMAGEN -->
-                        <div class="col-md-3 mb-3">
-
-                            {% if item.product.image %}
-                                <img src="{{ item.product.image.url }}"
-                                     class="product-img"
-                                     alt="{{ item.product.name }}">
-                            {% else %}
-                                <div class="product-img d-flex align-items-center justify-content-center">
-                                    Sin imagen
-                                </div>
-                            {% endif %}
-
-                        </div>
-
-                        <!-- INFORMACIÓN -->
-                        <div class="col-md-4">
-
-                            <h5>{{ item.product.name }}</h5>
-
-                            <p class="gold">
-                                Precio: ${{ item.unit_price }}
-                            </p>
-
-                            <p>
-                                Subtotal:
-                                <strong class="gold">
-                                    ${{ item.subtotal }}
-                                </strong>
-                            </p>
-
-                        </div>
-
-                        <!-- CANTIDAD Y BOTONES -->
-                        <div class="col-md-5">
-
-                            <p>Cantidad:</p>
-
-                            <div class="d-flex align-items-center gap-2 mb-3">
-
-                                <form method="POST"
-                                      action="{% url 'cart_update' item.id %}">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="action" value="decrease">
-
-                                    <button type="submit" class="quantity-btn">
-                                        -
-                                    </button>
-                                </form>
-
-                                <strong>{{ item.quantity }}</strong>
-
-                                <form method="POST"
-                                      action="{% url 'cart_update' item.id %}">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="action" value="increase">
-
-                                    <button type="submit" class="quantity-btn">
-                                        +
-                                    </button>
-                                </form>
-
+                    <!-- IMAGEN -->
+                    <div class="md:col-span-3">
+                        {% if item.product.image %}
+                            <img src="{{ item.product.image.url }}"
+                                 class="product-img"
+                                 alt="{{ item.product.name }}">
+                        {% else %}
+                            <div class="product-img flex items-center justify-center text-gray-400 text-sm">
+                                Sin imagen
                             </div>
+                        {% endif %}
+                    </div>
 
-                            <form method="POST"
-                                  action="{% url 'cart_remove' item.id %}"
-                                  onsubmit="return confirm('¿Deseas eliminar este producto?');">
+                    <!-- INFORMACIÓN -->
+                    <div class="md:col-span-4 space-y-1">
+                        <h5 class="text-lg font-bold">{{ item.product.name }}</h5>
+                        <p class="gold text-sm">
+                            Precio: ${{ item.unit_price }}
+                        </p>
+                        <p class="text-sm">
+                            Subtotal:
+                            <strong class="gold">
+                                ${{ item.subtotal }}
+                            </strong>
+                        </p>
+                    </div>
 
+                    <!-- CANTIDAD Y BOTONES -->
+                    <div class="md:col-span-5">
+                        <p class="text-sm mb-2">Cantidad:</p>
+
+                        <div class="flex items-center gap-3 mb-3">
+                            <form method="POST" action="{% url 'cart_update' item.id %}">
                                 {% csrf_token %}
-
-                                <button type="submit" class="btn btn-danger btn-sm">
-                                    <i class="bi bi-trash"></i>
-                                    Eliminar
-                                </button>
-
+                                <input type="hidden" name="action" value="decrease">
+                                <button type="submit" class="quantity-btn">-</button>
                             </form>
 
+                            <strong class="text-lg">{{ item.quantity }}</strong>
+
+                            <form method="POST" action="{% url 'cart_update' item.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="increase">
+                                <button type="submit" class="quantity-btn">+</button>
+                            </form>
                         </div>
 
+                        <form method="POST"
+                              action="{% url 'cart_remove' item.id %}"
+                              onsubmit="return confirm('¿Deseas eliminar este producto?');">
+                            {% csrf_token %}
+                            <button type="submit" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-2 rounded transition">
+                                🗑️ Eliminar
+                            </button>
+                        </form>
                     </div>
 
                 </div>
@@ -178,29 +171,40 @@
         </div>
 
         <!-- RESUMEN DE COMPRA -->
-        <div class="col-lg-4">
+        <div class="lg:col-span-4">
 
-            <div class="summary">
+            <div class="summary sticky top-28">
 
-                <h4 class="gold mb-4">
+                <h4 class="gold text-xl font-bold mb-4">
                     RESUMEN DE COMPRA
                 </h4>
 
-                <div class="d-flex justify-content-between mb-3">
+                <div class="flex justify-between mb-3 text-sm">
                     <span>Subtotal:</span>
                     <strong>${{ subtotal_general }}</strong>
                 </div>
 
-                <hr>
+                <hr class="border-gray-700 my-4">
 
-                <div class="d-flex justify-content-between mb-4">
-                    <h5>Total:</h5>
-                    <h4 class="gold">${{ total }}</h4>
+                <div class="flex justify-between items-center mb-6">
+                    <h5 class="text-lg font-bold">Total:</h5>
+                    <h4 class="gold text-2xl font-bold">${{ total }}</h4>
                 </div>
 
-                <a href="{% url 'home' %}" class="btn gold-btn w-100">
-                    CONTINUAR COMPRANDO
-                </a>
+                <!-- BOTONES DE ACCIÓN INTEGRADOS -->
+                <div class="flex flex-col gap-3">
+                    <!-- Nuevo botón Finalizar Compra -->
+                    <button type="button"
+                            onclick="abrirModalCompra()"
+                            class="gold-btn w-full text-center tracking-wider">
+                        FINALIZAR COMPRA
+                    </button>
+
+                    <!-- Botón Continuar Comprando -->
+                    <a href="{% url 'home' %}#catalogo" class="outline-gold-btn w-full tracking-wider">
+                        CONTINUAR COMPRANDO
+                    </a>
+                </div>
 
             </div>
 
@@ -208,22 +212,62 @@
 
     </div>
 
+    <!-- MODAL DE CONFIRMACIÓN AL DAR CLIC EN FINALIZAR COMPRA -->
+    <div id="modalFinalizarCompra" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
+        <div class="bg-[#171717] text-white border-2 border-[#b58a3b] rounded-xl max-w-md w-full shadow-2xl overflow-hidden">
+            
+            <!-- Header del Modal -->
+            <div class="flex justify-between items-center p-5 border-b border-gray-700">
+                <h5 class="text-xl font-bold gold">Confirmar Pedido</h5>
+                <button type="button" onclick="cerrarModalCompra()" class="text-gray-400 hover:text-white text-xl font-bold">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Cuerpo del Modal -->
+            <div class="p-6 space-y-3">
+                <p class="text-base">
+                    El total de tu pedido es de <strong class="gold text-lg">${{ total }}</strong>.
+                </p>
+                <p class="text-gray-400 text-sm">
+                    ¿Deseas confirmar y procesar tu compra en BarberBook?
+                </p>
+            </div>
+
+            <!-- Footer del Modal -->
+            <div class="flex justify-end gap-3 p-5 border-t border-gray-700 bg-neutral-900">
+                <button type="button"
+                        onclick="cerrarModalCompra()"
+                        class="border border-gray-500 text-gray-300 hover:bg-gray-800 px-4 py-2 rounded text-sm font-semibold transition">
+                    Seguir revisando
+                </button>
+
+                <a href="{% url 'home' %}"
+                   onclick="alert('¡Pedido confirmado con éxito! Gracias por tu compra en BarberBook.')"
+                   class="gold-btn text-sm">
+                    Confirmar Compra
+                </a>
+            </div>
+
+        </div>
+    </div>
+
     {% else %}
 
     <!-- CARRITO VACÍO -->
-    <div class="summary text-center py-5">
+    <div class="summary text-center py-12">
 
-        <i class="bi bi-cart-x gold" style="font-size: 55px;"></i>
+        <div class="text-5xl mb-3">🛒</div>
 
-        <h3 class="gold mt-3">
+        <h3 class="gold text-2xl font-bold mt-3">
             TU CARRITO ESTÁ VACÍO
         </h3>
 
-        <p class="text-secondary">
+        <p class="text-gray-400 mt-2">
             Todavía no has agregado productos a tu carrito.
         </p>
 
-        <a href="{% url 'home' %}" class="btn gold-btn mt-3">
+        <a href="{% url 'home' %}#catalogo" class="gold-btn inline-block mt-6">
             IR AL CATÁLOGO
         </a>
 
@@ -232,5 +276,27 @@
     {% endif %}
 
 </div>
+
+<script>
+    function abrirModalCompra() {
+        const modal = document.getElementById('modalFinalizarCompra');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function cerrarModalCompra() {
+        const modal = document.getElementById('modalFinalizarCompra');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    // Cerrar el modal si el usuario hace clic fuera de la caja
+    window.addEventListener('click', function(event) {
+        const modal = document.getElementById('modalFinalizarCompra');
+        if (event.target === modal) {
+            cerrarModalCompra();
+        }
+    });
+</script>
 
 {% endblock %}

@@ -193,15 +193,19 @@
             <!-- IMAGEN -->
             <div class="product-image relative">
 
-                                {% if product.image %}
+                {% if product.image %}
 
                     <img src="{{ product.image.url }}"
                          alt="{{ product.name }}"
                          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                    <div style="display:none;" class="h-full w-full items-center justify-center bg-[#171717] text-[#d6ae65]">
+
+                    <div style="display:none;"
+                         class="h-full w-full items-center justify-center bg-[#171717] text-[#d6ae65]">
                         <div class="text-center">
                             <span class="text-5xl">✂</span>
-                            <p class="mt-2 text-xs uppercase tracking-widest text-gray-300">BarberBook</p>
+                            <p class="mt-2 text-xs uppercase tracking-widest text-gray-300">
+                                BarberBook
+                            </p>
                         </div>
                     </div>
 
@@ -277,25 +281,37 @@
 
             </div>
 
-                        <!-- BOTONES -->
+            <!-- BOTONES DEL CARRITO -->
             <div class="px-6 pb-6 flex flex-col gap-3">
 
-                {% if user.is_authenticated %}
+                {% if product.is_available %}
 
-                    <form method="POST" action="{% url 'cart_add' product.id %}">
-                        {% csrf_token %}
-                        <button type="submit"
-                            class="gold-button block w-full text-center py-4 font-bold uppercase text-xs tracking-wider cursor-pointer">
-                            + Agregar al carrito
-                        </button>
-                    </form>
+                    {% if user.is_authenticated %}
+
+                        <form method="POST" action="{% url 'cart_add' product.id %}">
+                            {% csrf_token %}
+
+                            <button type="submit"
+                                class="gold-button block w-full text-center py-4 font-bold uppercase text-xs tracking-wider cursor-pointer">
+                                + Agregar al carrito
+                            </button>
+                        </form>
+
+                    {% else %}
+
+                        <a href="{% url 'login' %}"
+                           class="block text-center bg-black text-white py-4 font-bold uppercase text-xs tracking-wider hover:bg-neutral-800 transition">
+                            Inicia sesión para comprar
+                        </a>
+
+                    {% endif %}
 
                 {% else %}
 
-                    <a href="{% url 'login' %}"
-                       class="block text-center bg-black text-white py-4 font-bold uppercase text-xs tracking-wider hover:bg-neutral-800 transition">
-                        Inicia sesión para comprar
-                    </a>
+                    <button type="button" disabled
+                        class="block w-full text-center py-4 font-bold uppercase text-xs tracking-wider bg-gray-300 text-gray-500 cursor-not-allowed">
+                        Producto agotado
+                    </button>
 
                 {% endif %}
 
@@ -306,7 +322,9 @@
         {% empty %}
 
         <div class="col-span-3 text-center py-16 bg-white border border-gray-200">
-            <p class="text-gray-500 text-lg">No se encontraron productos disponibles.</p>
+            <p class="text-gray-500 text-lg">
+                No se encontraron productos disponibles.
+            </p>
         </div>
 
         {% endfor %}
@@ -315,7 +333,9 @@
 
     <!-- PAGINACIÓN -->
     {% if page_obj.has_other_pages %}
+
     <div class="flex justify-center items-center gap-3 mt-12">
+
         {% if page_obj.has_previous %}
             <a href="?page={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}#catalogo"
                class="border border-[#171717] px-4 py-2 text-xs font-bold uppercase hover:bg-[#171717] hover:text-white transition">
@@ -333,7 +353,9 @@
                 Siguiente →
             </a>
         {% endif %}
+
     </div>
+
     {% endif %}
 
 </section>

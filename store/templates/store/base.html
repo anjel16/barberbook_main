@@ -4,17 +4,37 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}BarberBook{% endblock %}</title>
-        <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://googleapis.com" rel="stylesheet">
     <style>
-        body { font-family: 'Montserrat', sans-serif; background: #f5f3ee; }
-        h1, h2, h3, .brand { font-family: 'Oswald', sans-serif; }
-        .gold-text { color: #b58a3b; }
-        .gold-bg { background: #b58a3b; }
-        .nav-link { transition: .3s; }
-        .nav-link:hover { color: #d6ae65; }
-        .gold-button { background: #b58a3b; color: #151515; transition: .3s; }
-        .gold-button:hover { background: #d6ae65; transform: translateY(-2px); }
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: #f5f3ee;
+        }
+        h1, h2, h3, .brand {
+            font-family: 'Oswald', sans-serif;
+        }
+        .gold-text {
+            color: #b58a3b;
+        }
+        .gold-bg {
+            background: #b58a3b;
+        }
+        .nav-link {
+            transition: .3s;
+        }
+        .nav-link:hover {
+            color: #d6ae65;
+        }
+        .gold-button {
+            background: #b58a3b;
+            color: #151515;
+            transition: .3s;
+        }
+        .gold-button:hover {
+            background: #d6ae65;
+            transform: translateY(-2px);
+        }
     </style>
     {% block extra_css %}{% endblock %}
 </head>
@@ -28,7 +48,6 @@
     <!-- NAVEGACIÓN -->
     <header class="bg-[#171717] shadow-lg sticky top-0 z-50 border-b-2 border-[#b58a3b]">
         <div class="max-w-7xl mx-auto px-6 py-5 flex flex-wrap justify-between items-center gap-4">
-
             <a href="{% url 'home' %}" class="brand text-3xl font-bold tracking-wider text-white">
                 BARBER<span class="gold-text">BOOK.</span>
             </a>
@@ -36,9 +55,13 @@
             <nav class="flex items-center gap-5 flex-wrap">
                 <a href="{% url 'home' %}" class="nav-link text-gray-300 text-sm font-semibold">INICIO</a>
                 <a href="{% url 'home' %}#catalogo" class="nav-link text-gray-300 text-sm font-semibold">CATÁLOGO</a>
-                <a href="{% url 'cart_detail' %}" class="nav-link text-gray-300 text-sm font-semibold">CARRITO</a>
 
                 {% if user.is_authenticated %}
+                    <!-- ENLACE AL CARRITO CORREGIDO -->
+                    <a href="{% url 'cart_detail' %}" class="nav-link text-gray-300 text-sm font-semibold">
+                        🛒 CARRITO
+                    </a>
+
                     {% if user.is_staff or user.is_superuser or user.is_seller %}
                         <a href="{% url 'dashboard' %}" class="nav-link text-yellow-500 text-sm font-bold border border-yellow-600/50 px-3 py-1">
                             PANEL ADMIN
@@ -54,8 +77,7 @@
 
                     <form method="POST" action="{% url 'logout' %}" class="inline">
                         {% csrf_token %}
-                        <button type="submit"
-                            class="border border-yellow-600 text-yellow-500 px-4 py-2 text-xs font-bold hover:bg-yellow-600 hover:text-black transition">
+                        <button type="submit" class="border border-yellow-600 text-yellow-500 px-4 py-2 text-xs font-bold hover:bg-yellow-600 hover:text-black transition">
                             CERRAR SESIÓN
                         </button>
                     </form>
@@ -71,9 +93,7 @@
     {% if messages %}
         <div class="max-w-7xl mx-auto px-6 pt-6">
             {% for message in messages %}
-                <div class="p-4 mb-3 border-l-4 shadow-sm flex justify-between items-center
-                    {% if message.tags == 'error' %}bg-red-50 border-red-600 text-red-800
-                    {% else %}bg-[#171717] border-[#b58a3b] text-white{% endif %}">
+                <div class="p-4 mb-3 border-l-4 shadow-sm flex justify-between items-center {% if message.tags == 'error' %}bg-red-50 border-red-600 text-red-800{% else %}bg-[#171717] border-[#b58a3b] text-white{% endif %}">
                     <span class="text-sm font-medium">{{ message }}</span>
                     <button onclick="this.parentElement.remove()" class="text-xs font-bold opacity-70 hover:opacity-100">✕</button>
                 </div>

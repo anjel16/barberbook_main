@@ -119,9 +119,16 @@ class CartItem(models.Model):
             )
         ]
 
+  
+
     @property
     def subtotal(self):
-        return self.unit_price * self.quantity
+        precio = self.unit_price
+
+        if precio is None:
+            precio = self.product.price
+
+        return precio * self.quantity
 
     def __str__(self):
         return f"{self.product.name} x {self.quantity}"

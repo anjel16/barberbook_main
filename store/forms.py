@@ -59,6 +59,12 @@ class ProductForm(forms.ModelForm):
             raise forms.ValidationError("El precio debe ser mayor a $0.00.")
         return price
 
+    def clean_stock(self):
+        stock = self.cleaned_data.get('stock')
+        if stock is not None and stock < 0:
+            raise forms.ValidationError("El stock no puede ser una cantidad negativa.")
+        return stock
+
 
 class CategoryForm(forms.ModelForm):
     class Meta:

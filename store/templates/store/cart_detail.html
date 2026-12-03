@@ -125,6 +125,9 @@
                         <p class="gold text-sm">
                             Precio: ${{ item.unit_price }}
                         </p>
+                        <p class="text-xs text-gray-400">
+                            Stock disponible: {{ item.product.stock }} uds.
+                        </p>
                         <p class="text-sm">
                             Subtotal:
                             <strong class="gold">
@@ -193,14 +196,12 @@
 
                 <!-- BOTONES DE ACCIÓN INTEGRADOS -->
                 <div class="flex flex-col gap-3">
-                    <!-- Nuevo botón Finalizar Compra -->
                     <button type="button"
                             onclick="abrirModalCompra()"
                             class="gold-btn w-full text-center tracking-wider">
                         FINALIZAR COMPRA
                     </button>
 
-                    <!-- Botón Continuar Comprando -->
                     <a href="{% url 'home' %}#catalogo" class="outline-gold-btn w-full tracking-wider">
                         CONTINUAR COMPRANDO
                     </a>
@@ -230,7 +231,7 @@
                     El total de tu pedido es de <strong class="gold text-lg">${{ total }}</strong>.
                 </p>
                 <p class="text-gray-400 text-sm">
-                    ¿Deseas confirmar y procesar tu compra en BarberBook?
+                    ¿Deseas confirmar y procesar tu compra en BarberBook? Se descontarán las existencias del inventario.
                 </p>
             </div>
 
@@ -242,11 +243,12 @@
                     Seguir revisando
                 </button>
 
-                <a href="{% url 'home' %}"
-                   onclick="alert('¡Pedido confirmado con éxito! Gracias por tu compra en BarberBook.')"
-                   class="gold-btn text-sm">
-                    Confirmar Compra
-                </a>
+                <form method="POST" action="{% url 'cart_checkout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="gold-btn text-sm">
+                        Confirmar Compra
+                    </button>
+                </form>
             </div>
 
         </div>
@@ -290,7 +292,6 @@
         modal.classList.remove('flex');
     }
 
-    // Cerrar el modal si el usuario hace clic fuera de la caja
     window.addEventListener('click', function(event) {
         const modal = document.getElementById('modalFinalizarCompra');
         if (event.target === modal) {

@@ -21,7 +21,7 @@ urlpatterns = [
     path('categories/<uuid:pk>/edit/', views.category_update, name='category_update'),
     path('categories/<uuid:pk>/delete/', views.category_delete, name='category_delete'),
 
-    # Carrito (Commit 2 y 3)
+    # Carrito
     path('cart/', views.cart_detail, name='cart_detail'),
     path('cart/add/<uuid:pk>/', views.cart_add, name='cart_add'),
     path('cart/update/<uuid:pk>/', views.cart_update, name='cart_update'),

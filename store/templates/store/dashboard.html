@@ -8,7 +8,7 @@
     <div class="flex flex-wrap justify-between items-center gap-4 mb-8">
         <div>
             <h1 class="text-4xl font-bold text-[#171717] uppercase">Dashboard Administrativo</h1>
-            <p class="text-gray-600 text-sm">Control general de inventario, categorías y usuarios de BarberBook.</p>
+            <p class="text-gray-600 text-sm">Control general de inventario, categorías, usuarios y ventas de BarberBook.</p>
         </div>
         <div class="flex gap-3 flex-wrap">
             <a href="{% url 'category_create' %}" class="border-2 border-[#171717] text-[#171717] px-5 py-2.5 text-xs font-bold tracking-wider hover:bg-[#171717] hover:text-white transition">
@@ -20,23 +20,31 @@
         </div>
     </div>
 
-    <!-- TARJETAS DE INDICADORES (KPIs) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+    <!-- TARJETAS DE INDICADORES (6 KPIs OBLIGATORIOS) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+        <div class="bg-[#171717] text-white p-6 border-b-4 border-[#b58a3b] shadow">
+            <p class="text-xs text-gray-400 uppercase tracking-widest">Total de Productos</p>
+            <p class="text-4xl font-bold mt-2 gold-text">{{ total_products }}</p>
+        </div>
+        <div class="bg-[#171717] text-white p-6 border-b-4 border-[#b58a3b] shadow">
+            <p class="text-xs text-gray-400 uppercase tracking-widest">Total de Categorías</p>
+            <p class="text-4xl font-bold mt-2 gold-text">{{ total_categories }}</p>
+        </div>
+        <div class="bg-[#171717] text-white p-6 border-b-4 border-emerald-500 shadow">
+            <p class="text-xs text-gray-400 uppercase tracking-widest">Con Stock Disponible</p>
+            <p class="text-4xl font-bold mt-2 text-emerald-400">{{ available_products }}</p>
+        </div>
+        <div class="bg-[#171717] text-white p-6 border-b-4 border-red-500 shadow">
+            <p class="text-xs text-gray-400 uppercase tracking-widest">Stock Bajo o Agotado (≤5)</p>
+            <p class="text-4xl font-bold mt-2 text-red-400">{{ low_or_out_stock }}</p>
+        </div>
         <div class="bg-[#171717] text-white p-6 border-b-4 border-[#b58a3b] shadow">
             <p class="text-xs text-gray-400 uppercase tracking-widest">Usuarios Registrados</p>
             <p class="text-4xl font-bold mt-2 gold-text">{{ total_users }}</p>
         </div>
-        <div class="bg-[#171717] text-white p-6 border-b-4 border-[#b58a3b] shadow">
-            <p class="text-xs text-gray-400 uppercase tracking-widest">Productos Activos</p>
-            <p class="text-4xl font-bold mt-2 gold-text">{{ total_products }}</p>
-        </div>
-        <div class="bg-[#171717] text-white p-6 border-b-4 border-[#b58a3b] shadow">
-            <p class="text-xs text-gray-400 uppercase tracking-widest">Categorías</p>
-            <p class="text-4xl font-bold mt-2 gold-text">{{ total_categories }}</p>
-        </div>
-        <div class="bg-[#171717] text-white p-6 border-b-4 border-[#b58a3b] shadow">
-            <p class="text-xs text-gray-400 uppercase tracking-widest">Carritos Creados</p>
-            <p class="text-4xl font-bold mt-2 gold-text">{{ total_carts }}</p>
+        <div class="bg-[#171717] text-white p-6 border-b-4 border-sky-500 shadow">
+            <p class="text-xs text-gray-400 uppercase tracking-widest">Ventas Realizadas</p>
+            <p class="text-4xl font-bold mt-2 text-sky-400">{{ total_sales }}</p>
         </div>
     </div>
 
@@ -70,7 +78,15 @@
                         </td>
                         <td class="py-3 px-4 font-semibold text-[#171717]">{{ product.name }}</td>
                         <td class="py-3 px-4 font-bold gold-text">${{ product.price }}</td>
-                        <td class="py-3 px-4">{{ product.stock }} uds.</td>
+                        <td class="py-3 px-4">
+                            {% if product.stock == 0 %}
+                                <span class="bg-red-100 text-red-800 text-xs font-bold px-2.5 py-1">Agotado (0)</span>
+                            {% elif product.stock <= 5 %}
+                                <span class="bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-1">Bajo ({{ product.stock }} uds.)</span>
+                            {% else %}
+                                <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1">{{ product.stock }} uds.</span>
+                            {% endif %}
+                        </td>
                         <td class="py-3 px-4 text-gray-500">{{ product.owner.username }}</td>
                         <td class="py-3 px-4 text-right space-x-2">
                             <a href="{% url 'product_update' product.id %}" class="inline-block bg-amber-600 text-white px-3 py-1.5 text-xs font-bold hover:bg-amber-700 transition">Editar</a>

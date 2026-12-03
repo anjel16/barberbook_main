@@ -41,12 +41,12 @@ class Product(models.Model):
         User,
         on_delete=models.CASCADE,
         related_name='products'
-    )  # 1:N
+    )
 
     categories = models.ManyToManyField(
         Category,
         related_name='products'
-    )  # N:M
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -68,7 +68,7 @@ class Cart(models.Model):
         User,
         on_delete=models.CASCADE,
         related_name='cart'
-    )  # 1:1 (Un carrito exclusivo por usuario autenticado)
+    )
 
     products = models.ManyToManyField(
         Product,
@@ -119,16 +119,23 @@ class CartItem(models.Model):
             )
         ]
 
-  
-
     @property
     def subtotal(self):
-        precio = self.unit_price
-
-        if precio is None:
-            precio = self.product.price
-
+        precio = self.unit_price if self.unit_price is not None else self.product.price
         return precio * self.quantity
 
     def __str__(self):
         return f"{self.product.name} x {self.quantity}"
+
+
+# =========================
+# 💰 Orden / Venta Realizada
+# =========================
+class Order(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='orders')
+    total = models.DecimalField(max_digits=10, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Orden {self.id} - {self.user.username} (${self.total})"

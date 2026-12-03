@@ -3,9 +3,6 @@ from django.db import models
 from django.contrib.auth.models import AbstractUser
 
 
-# =========================
-# 👤 Usuario
-# =========================
 class User(AbstractUser):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     is_seller = models.BooleanField(default=False)
@@ -14,9 +11,6 @@ class User(AbstractUser):
         return self.username
 
 
-# =========================
-# 🏷️ Categoría
-# =========================
 class Category(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=100)
@@ -26,9 +20,6 @@ class Category(models.Model):
         return self.name
 
 
-# =========================
-# 📦 Producto
-# =========================
 class Product(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=150)
@@ -58,9 +49,6 @@ class Product(models.Model):
         return self.name
 
 
-# =========================
-# 🛒 Carrito
-# =========================
 class Cart(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
@@ -91,9 +79,6 @@ class Cart(models.Model):
         return f"Cart {self.id} - {self.user.username}"
 
 
-# =========================
-# 🧾 CartItem (tabla intermedia)
-# =========================
 class CartItem(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
@@ -128,9 +113,6 @@ class CartItem(models.Model):
         return f"{self.product.name} x {self.quantity}"
 
 
-# =========================
-# 💰 Orden / Venta Realizada
-# =========================
 class Order(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='orders')

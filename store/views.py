@@ -9,23 +9,15 @@ from django.http import HttpResponseForbidden
 from django.views.decorators.http import require_POST
 
 from .forms import RegisterForm, ProductForm, CategoryForm
-from .models import User, Product, Category, Cart, CartItem
+from .models import User, Product, Category, Cart, CartItem, Order
 
 
 def tiene_permiso_panel(user):
     return user.is_authenticated and (user.is_staff or user.is_superuser or getattr(user, 'is_seller', False))
 
 
-# =====================================
-# INICIO Y CATÁLOGO (INTEGRANTE 1 - TICKET #15)
-# =====================================
 def home(request):
-    products = (
-        Product.objects
-        .select_related('owner')
-        .prefetch_related('categories')
-        .order_by('-created_at')
-    )
+    products = Product.objects.select_related('owner').prefetch_related('categories').order_by('-created_at')
 
     q = request.GET.get('q', '').strip()
     if q:
@@ -54,9 +46,6 @@ def home(request):
     })
 
 
-# =====================================
-# REGISTRO E INICIO DE SESIÓN
-# =====================================
 def register(request):
     if request.method == 'POST':
         form = RegisterForm(request.POST)
@@ -101,9 +90,6 @@ def logout_view(request):
     return redirect('home')
 
 
-# =====================================
-# 📊 DASHBOARD ADMINISTRATIVO
-# =====================================
 @login_required(login_url='login')
 def dashboard(request):
     if not tiene_permiso_panel(request.user):
@@ -122,14 +108,13 @@ def dashboard(request):
         'total_users': User.objects.count(),
         'total_products': Product.objects.count(),
         'total_categories': Category.objects.count(),
-        'total_carts': Cart.objects.count(),
+        'available_products': Product.objects.filter(stock__gt=0).count(),
+        'low_or_out_stock': Product.objects.filter(stock__lte=5).count(),
+        'total_sales': Order.objects.count(),
     }
     return render(request, 'store/dashboard.html', context)
 
 
-# =====================================
-# 📦 CRUD PRODUCTOS
-# =====================================
 @login_required(login_url='login')
 def product_create(request):
     if not tiene_permiso_panel(request.user):
@@ -178,9 +163,6 @@ def product_delete(request, pk):
     return render(request, 'store/product_confirm_delete.html', {'product': product, 'tipo': 'producto'})
 
 
-# =====================================
-# 🏷️ CRUD CATEGORÍAS
-# =====================================
 @login_required(login_url='login')
 def category_create(request):
     if not tiene_permiso_panel(request.user):
@@ -224,9 +206,6 @@ def category_delete(request, pk):
     return render(request, 'store/product_confirm_delete.html', {'product': category, 'tipo': 'categoría'})
 
 
-# =====================================
-# 🛒 CARRITO DE COMPRAS
-# =====================================
 @login_required(login_url='login')
 def cart_detail(request):
     cart, _ = Cart.objects.get_or_create(user=request.user)

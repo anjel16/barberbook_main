@@ -4,20 +4,29 @@ from django.contrib.auth import login, authenticate, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db import transaction
+from django.db.models import Q, F
 from django.http import HttpResponseForbidden
 from django.views.decorators.http import require_POST
 
 from .forms import RegisterForm, ProductForm, CategoryForm
-from .models import User, Product, Category, Cart, CartItem
+from .models import User, Product, Category, Cart, CartItem, Order
 
 
 def tiene_permiso_panel(user):
     return user.is_authenticated and (user.is_staff or user.is_superuser or getattr(user, 'is_seller', False))
 
 
+# =====================================
+# INICIO Y CATÁLOGO DE PRODUCTOS (ORM OPTIMIZADO)
+# =====================================
 def home(request):
-    products = Product.objects.select_related('owner').prefetch_related('categories').order_by('-created_at')
+    products = (
+        Product.objects
+        .select_related('owner')
+        .prefetch_related('categories')
+        .order_by('-created_at')
+    )
 
     q = request.GET.get('q', '').strip()
     if q:
@@ -32,7 +41,7 @@ def home(request):
             pass
 
     products = products.distinct()
-    categories = Category.objects.all()
+    categories = Category.objects.only('id', 'name').order_by('name')
 
     paginator = Paginator(products, 9)
     page_obj = paginator.get_page(request.GET.get('page'))
@@ -46,6 +55,9 @@ def home(request):
     })
 
 
+# =====================================
+# REGISTRO E INICIO DE SESIÓN
+# =====================================
 def register(request):
     if request.method == 'POST':
         form = RegisterForm(request.POST)
@@ -54,8 +66,7 @@ def register(request):
             login(request, user)
             messages.success(request, '¡Tu cuenta fue creada correctamente!')
             return redirect('home')
-        else:
-            messages.error(request, 'Por favor corrige los errores del formulario.')
+        messages.error(request, 'Por favor corrige los errores del formulario.')
     else:
         form = RegisterForm()
 
@@ -69,15 +80,12 @@ def login_view(request):
     if request.method == 'POST':
         username = request.POST.get('username', '').strip()
         password = request.POST.get('password', '')
-
         user = authenticate(request, username=username, password=password)
 
         if user is not None:
             login(request, user)
             messages.success(request, f'¡Bienvenido a BarberBook, {user.username}!')
-            if tiene_permiso_panel(user):
-                return redirect('dashboard')
-            return redirect('home')
+            return redirect('dashboard' if tiene_permiso_panel(user) else 'home')
 
         messages.error(request, 'Usuario o contraseña incorrectos. Verifica tus datos.')
 
@@ -90,44 +98,47 @@ def logout_view(request):
     return redirect('home')
 
 
+# =====================================
+# 📊 DASHBOARD ADMINISTRATIVO
+# =====================================
 @login_required(login_url='login')
 def dashboard(request):
     if not tiene_permiso_panel(request.user):
         return HttpResponseForbidden("Acceso denegado: Se requieren permisos de Administrador o Vendedor.")
 
-    if request.user.is_staff or request.user.is_superuser:
-        products = Product.objects.select_related('owner').all().order_by('-created_at')
-    else:
-        products = Product.objects.filter(owner=request.user).order_by('-created_at')
-
-    categories = Category.objects.all()
+    products = Product.objects.select_related('owner').prefetch_related('categories').order_by('-created_at')
+    if not (request.user.is_staff or request.user.is_superuser):
+        products = products.filter(owner=request.user)
 
     context = {
         'products': products,
-        'categories': categories,
+        'categories': Category.objects.all().order_by('name'),
         'total_users': User.objects.count(),
         'total_products': Product.objects.count(),
         'total_categories': Category.objects.count(),
-        'total_carts': Cart.objects.count(),
+        'available_products': Product.objects.filter(stock__gt=0).count(),
+        'low_or_out_stock': Product.objects.filter(stock__lte=5).count(),
+        'total_sales': Order.objects.count(),
     }
     return render(request, 'store/dashboard.html', context)
 
 
+# =====================================
+# 📦 CRUD PRODUCTOS
+# =====================================
 @login_required(login_url='login')
 def product_create(request):
     if not tiene_permiso_panel(request.user):
         return HttpResponseForbidden("No tienes permisos para registrar productos.")
 
     form = ProductForm(request.POST or None, request.FILES or None)
-    if request.method == 'POST':
-        if form.is_valid():
-            product = form.save(commit=False)
-            product.owner = request.user
-            product.save()
-            form.save_m2m()
-            messages.success(request, 'Producto registrado correctamente.')
-            return redirect('dashboard')
-        messages.warning(request, 'Verifica los datos del producto antes de guardar.')
+    if form.is_valid():
+        product = form.save(commit=False)
+        product.owner = request.user
+        product.save()
+        form.save_m2m()
+        messages.success(request, 'Producto registrado correctamente.')
+        return redirect('dashboard')
 
     return render(request, 'store/product_form.html', {'form': form, 'titulo': 'Nuevo Producto'})
 
@@ -140,12 +151,10 @@ def product_update(request, pk):
         return HttpResponseForbidden("No tienes permisos para editar este producto.")
 
     form = ProductForm(request.POST or None, request.FILES or None, instance=product)
-    if request.method == 'POST':
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'Producto actualizado correctamente.')
-            return redirect('dashboard')
-        messages.warning(request, 'No se pudo actualizar el producto. Revisa los campos.')
+    if form.is_valid():
+        form.save()
+        messages.success(request, 'Producto actualizado correctamente.')
+        return redirect('dashboard')
 
     return render(request, 'store/product_form.html', {'form': form, 'titulo': 'Editar Producto'})
 
@@ -165,18 +174,19 @@ def product_delete(request, pk):
     return render(request, 'store/product_confirm_delete.html', {'product': product, 'tipo': 'producto'})
 
 
+# =====================================
+# 🏷️ CRUD CATEGORÍAS
+# =====================================
 @login_required(login_url='login')
 def category_create(request):
     if not tiene_permiso_panel(request.user):
         return HttpResponseForbidden("No tienes permisos para crear categorías.")
 
     form = CategoryForm(request.POST or None)
-    if request.method == 'POST':
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'Categoría creada correctamente.')
-            return redirect('dashboard')
-        messages.warning(request, 'Revisa los datos de la categoría.')
+    if form.is_valid():
+        form.save()
+        messages.success(request, 'Categoría creada correctamente.')
+        return redirect('dashboard')
 
     return render(request, 'store/product_form.html', {'form': form, 'titulo': 'Nueva Categoría'})
 
@@ -188,12 +198,10 @@ def category_update(request, pk):
 
     category = get_object_or_404(Category, pk=pk)
     form = CategoryForm(request.POST or None, instance=category)
-    if request.method == 'POST':
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'Categoría actualizada correctamente.')
-            return redirect('dashboard')
-        messages.warning(request, 'No se pudo actualizar la categoría.')
+    if form.is_valid():
+        form.save()
+        messages.success(request, 'Categoría actualizada correctamente.')
+        return redirect('dashboard')
 
     return render(request, 'store/product_form.html', {'form': form, 'titulo': 'Editar Categoría'})
 
@@ -212,6 +220,9 @@ def category_delete(request, pk):
     return render(request, 'store/product_confirm_delete.html', {'product': category, 'tipo': 'categoría'})
 
 
+# =====================================
+# 🛒 CARRITO DE COMPRAS Y VALIDACIÓN DE STOCK (TICKET #17)
+# =====================================
 @login_required(login_url='login')
 def cart_detail(request):
     cart, _ = Cart.objects.get_or_create(user=request.user)
@@ -228,40 +239,37 @@ def cart_detail(request):
 @require_POST
 def cart_add(request, pk):
     product = get_object_or_404(Product, pk=pk)
+
+    if product.stock <= 0:
+        messages.error(request, f'El producto "{product.name}" está agotado.')
+        return redirect('home')
+
+    try:
+        quantity = int(request.POST.get('quantity', 1))
+    except (TypeError, ValueError):
+        quantity = 1
+
+    if quantity <= 0:
+        messages.error(request, 'La cantidad debe ser mayor a 0.')
+        return redirect('home')
+
     cart, _ = Cart.objects.get_or_create(user=request.user)
-    cart_item, created = CartItem.objects.get_or_create(
+    cart_item, _ = CartItem.objects.get_or_create(
         cart=cart,
         product=product,
-        defaults={'quantity': 1, 'unit_price': product.price}
+        defaults={'quantity': 0, 'unit_price': product.price}
     )
-    if not created:
-        cart_item.quantity += 1
-        cart_item.save()
+
+    nueva_cantidad = cart_item.quantity + quantity
+    if nueva_cantidad > product.stock:
+        messages.error(
+            request,
+            f'Stock insuficiente para "{product.name}". Disponible: {product.stock} uds.'
+        )
+        return redirect('home')
+
+    cart_item.quantity = nueva_cantidad
+    cart_item.unit_price = product.price
+    cart_item.save()
     messages.success(request, f'"{product.name}" se agregó al carrito.')
-    return redirect('cart_detail')
-
-
-@login_required(login_url='login')
-@require_POST
-def cart_update(request, pk):
-    cart_item = get_object_or_404(CartItem, pk=pk, cart__user=request.user)
-    action = request.POST.get('action')
-    if action == 'increase':
-        cart_item.quantity += 1
-        cart_item.save()
-    elif action == 'decrease':
-        if cart_item.quantity > 1:
-            cart_item.quantity -= 1
-            cart_item.save()
-        else:
-            cart_item.delete()
-    return redirect('cart_detail')
-
-
-@login_required(login_url='login')
-@require_POST
-def cart_remove(request, pk):
-    cart_item = get_object_or_404(CartItem, pk=pk, cart__user=request.user)
-    cart_item.delete()
-    messages.success(request, 'Producto eliminado del carrito.')
     return redirect('cart_detail')

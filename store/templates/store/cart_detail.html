@@ -102,7 +102,6 @@
         <div class="lg:col-span-8">
 
             {% for item in items %}
-
             <div class="cart-card p-5">
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
 
@@ -168,16 +167,13 @@
 
                 </div>
             </div>
-
             {% endfor %}
 
         </div>
 
         <!-- RESUMEN DE COMPRA -->
         <div class="lg:col-span-4">
-
             <div class="summary sticky top-28">
-
                 <h4 class="gold text-xl font-bold mb-4">
                     RESUMEN DE COMPRA
                 </h4>
@@ -194,7 +190,6 @@
                     <h4 class="gold text-2xl font-bold">${{ total }}</h4>
                 </div>
 
-                <!-- BOTONES DE ACCIÓN INTEGRADOS -->
                 <div class="flex flex-col gap-3">
                     <button type="button"
                             onclick="abrirModalCompra()"
@@ -206,9 +201,7 @@
                         CONTINUAR COMPRANDO
                     </a>
                 </div>
-
             </div>
-
         </div>
 
     </div>
@@ -216,8 +209,6 @@
     <!-- MODAL DE CONFIRMACIÓN AL DAR CLIC EN FINALIZAR COMPRA -->
     <div id="modalFinalizarCompra" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
         <div class="bg-[#171717] text-white border-2 border-[#b58a3b] rounded-xl max-w-md w-full shadow-2xl overflow-hidden">
-            
-            <!-- Header del Modal -->
             <div class="flex justify-between items-center p-5 border-b border-gray-700">
                 <h5 class="text-xl font-bold gold">Confirmar Pedido</h5>
                 <button type="button" onclick="cerrarModalCompra()" class="text-gray-400 hover:text-white text-xl font-bold">
@@ -225,7 +216,6 @@
                 </button>
             </div>
 
-            <!-- Cuerpo del Modal -->
             <div class="p-6 space-y-3">
                 <p class="text-base">
                     El total de tu pedido es de <strong class="gold text-lg">${{ total }}</strong>.
@@ -235,7 +225,6 @@
                 </p>
             </div>
 
-            <!-- Footer del Modal -->
             <div class="flex justify-end gap-3 p-5 border-t border-gray-700 bg-neutral-900">
                 <button type="button"
                         onclick="cerrarModalCompra()"
@@ -250,7 +239,6 @@
                     </button>
                 </form>
             </div>
-
         </div>
     </div>
 
@@ -258,21 +246,16 @@
 
     <!-- CARRITO VACÍO -->
     <div class="summary text-center py-12">
-
         <div class="text-5xl mb-3">🛒</div>
-
         <h3 class="gold text-2xl font-bold mt-3">
             TU CARRITO ESTÁ VACÍO
         </h3>
-
         <p class="text-gray-400 mt-2">
             Todavía no has agregado productos a tu carrito.
         </p>
-
         <a href="{% url 'home' %}#catalogo" class="gold-btn inline-block mt-6">
             IR AL CATÁLOGO
         </a>
-
     </div>
 
     {% endif %}

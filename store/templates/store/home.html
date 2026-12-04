@@ -178,7 +178,7 @@
         {% for product in products %}
         <article class="product-card flex flex-col">
 
-            <!-- IMAGEN -->
+            <!-- IMAGEN Y ETIQUETA DE STOCK -->
             <div class="product-image relative">
                 {% if product.image %}
                     <img src="{{ product.image.url }}"
@@ -200,9 +200,19 @@
                     </div>
                 {% endif %}
 
-                <span class="absolute top-4 left-4 bg-black text-yellow-500 text-xs font-bold px-4 py-2 uppercase">
-                    BarberBook
-                </span>
+                {% if product.stock == 0 %}
+                    <span class="absolute top-4 left-4 bg-red-700 text-white text-xs font-bold px-4 py-2 uppercase">
+                        Agotado
+                    </span>
+                {% elif product.stock <= 5 %}
+                    <span class="absolute top-4 left-4 bg-amber-600 text-white text-xs font-bold px-4 py-2 uppercase">
+                        ¡Últimas {{ product.stock }} uds!
+                    </span>
+                {% else %}
+                    <span class="absolute top-4 left-4 bg-black text-yellow-500 text-xs font-bold px-4 py-2 uppercase">
+                        Stock: {{ product.stock }}
+                    </span>
+                {% endif %}
             </div>
 
             <!-- INFORMACIÓN -->
@@ -241,73 +251,15 @@
             <div class="px-6 pb-6 flex flex-col gap-3">
                 {% if product.is_available %}
                     {% if user.is_authenticated %}
-                        <form method="POST" action="{% url 'cart_add' product.id %}">
+                        <form method="POST" action="{% url 'cart_add' product.id %}" class="flex gap-2">
                             {% csrf_token %}
+                            <input type="number" name="quantity" value="1" min="1" max="{{ product.stock }}"
+                                   class="w-20 border border-gray-300 px-3 py-3 text-center text-sm font-bold">
                             <button type="submit"
-                                class="gold-button block w-full text-center py-4 font-bold uppercase text-xs tracking-wider cursor-pointer">
+                                class="gold-button flex-1 text-center py-4 font-bold uppercase text-xs tracking-wider cursor-pointer">
                                 + Agregar al carrito
                             </button>
                         </form>
                     {% else %}
                         <a href="{% url 'login' %}"
                            class="block text-center bg-black text-white py-4 font-bold uppercase text-xs tracking-wider hover:bg-neutral-800 transition">
-                            Inicia sesión para comprar
-                        </a>
-                    {% endif %}
-                {% else %}
-                    <button type="button" disabled
-                        class="block w-full text-center py-4 font-bold uppercase text-xs tracking-wider bg-gray-300 text-gray-500 cursor-not-allowed">
-                        Producto agotado
-                    </button>
-                {% endif %}
-            </div>
-
-        </article>
-        {% empty %}
-        <div class="col-span-full text-center py-16 bg-white border border-gray-200">
-            <p class="text-gray-500 text-lg mb-4">
-                No se encontraron productos disponibles.
-            </p>
-                        {% if q or selected_category %}
-                <a href="{% url 'home' %}#catalogo" class="gold-button inline-block px-6 py-3 text-xs font-bold uppercase">
-                    Limpiar búsqueda
-                </a>
-            {% endif %}
-        </div>
-        {% endfor %}
-    </div>
-
-    {% if page_obj.has_other_pages %}
-    <div class="flex justify-center items-center gap-2 mt-12 flex-wrap">
-        {% if page_obj.has_previous %}
-            <a href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}#catalogo"
-               class="border border-[#171717] px-4 py-2 text-xs font-bold uppercase hover:bg-[#171717] hover:text-white transition">
-                ← Anterior
-            </a>
-        {% endif %}
-
-        {% for num in page_obj.paginator.page_range %}
-            {% if page_obj.number == num %}
-                <span class="px-4 py-2 bg-[#b58a3b] text-[#171717] text-xs font-bold">
-                    {{ num }}
-                </span>
-            {% else %}
-                <a href="?page={{ num }}{% if q %}&q={{ q }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}#catalogo"
-                   class="border border-gray-300 bg-white px-4 py-2 text-xs font-bold text-gray-700 hover:border-[#b58a3b] transition">
-                    {{ num }}
-                </a>
-            {% endif %}
-        {% endfor %}
-
-        {% if page_obj.has_next %}
-            <a href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}#catalogo"
-               class="border border-[#171717] px-4 py-2 text-xs font-bold uppercase hover:bg-[#171717] hover:text-white transition">
-                Siguiente →
-            </a>
-        {% endif %}
-    </div>
-    {% endif %}
-
-</section>
-
-{% endblock %}

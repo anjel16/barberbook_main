@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}BarberBook{% endblock %}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://tailwindcss.com"></script>
     <link href="https://googleapis.com" rel="stylesheet">
     <style>
         body {
@@ -57,7 +57,6 @@
                 <a href="{% url 'home' %}#catalogo" class="nav-link text-gray-300 text-sm font-semibold">CATÁLOGO</a>
 
                 {% if user.is_authenticated %}
-                    <!-- ENLACE AL CARRITO CORREGIDO -->
                     <a href="{% url 'cart_detail' %}" class="nav-link text-gray-300 text-sm font-semibold">
                         🛒 CARRITO
                     </a>
@@ -89,11 +88,14 @@
         </div>
     </header>
 
-    <!-- MENSAJES DE CONFIRMACIÓN / ERROR -->
+    <!-- MENSAJES DINÁMICOS (ÉXITO, ADVERTENCIA Y ERROR) -->
     {% if messages %}
         <div class="max-w-7xl mx-auto px-6 pt-6">
             {% for message in messages %}
-                <div class="p-4 mb-3 border-l-4 shadow-sm flex justify-between items-center {% if message.tags == 'error' %}bg-red-50 border-red-600 text-red-800{% else %}bg-[#171717] border-[#b58a3b] text-white{% endif %}">
+                <div class="p-4 mb-3 border-l-4 shadow-sm flex justify-between items-center
+                    {% if message.tags == 'error' %}bg-red-50 border-red-600 text-red-800
+                    {% elif message.tags == 'warning' %}bg-amber-50 border-amber-500 text-amber-900
+                    {% else %}bg-[#171717] border-[#b58a3b] text-white{% endif %}">
                     <span class="text-sm font-medium">{{ message }}</span>
                     <button onclick="this.parentElement.remove()" class="text-xs font-bold opacity-70 hover:opacity-100">✕</button>
                 </div>

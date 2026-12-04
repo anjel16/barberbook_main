@@ -9,7 +9,7 @@ from django.http import HttpResponseForbidden
 from django.views.decorators.http import require_POST
 
 from .forms import RegisterForm, ProductForm, CategoryForm
-from .models import User, Product, Category, Cart, CartItem, Order
+from .models import User, Product, Category, Cart, CartItem
 
 
 def tiene_permiso_panel(user):
@@ -108,9 +108,7 @@ def dashboard(request):
         'total_users': User.objects.count(),
         'total_products': Product.objects.count(),
         'total_categories': Category.objects.count(),
-        'available_products': Product.objects.filter(stock__gt=0).count(),
-        'low_or_out_stock': Product.objects.filter(stock__lte=5).count(),
-        'total_sales': Order.objects.count(),
+        'total_carts': Cart.objects.count(),
     }
     return render(request, 'store/dashboard.html', context)
 
@@ -121,13 +119,15 @@ def product_create(request):
         return HttpResponseForbidden("No tienes permisos para registrar productos.")
 
     form = ProductForm(request.POST or None, request.FILES or None)
-    if form.is_valid():
-        product = form.save(commit=False)
-        product.owner = request.user
-        product.save()
-        form.save_m2m()
-        messages.success(request, 'Producto registrado correctamente.')
-        return redirect('dashboard')
+    if request.method == 'POST':
+        if form.is_valid():
+            product = form.save(commit=False)
+            product.owner = request.user
+            product.save()
+            form.save_m2m()
+            messages.success(request, 'Producto registrado correctamente.')
+            return redirect('dashboard')
+        messages.warning(request, 'Verifica los datos del producto antes de guardar.')
 
     return render(request, 'store/product_form.html', {'form': form, 'titulo': 'Nuevo Producto'})
 
@@ -140,10 +140,12 @@ def product_update(request, pk):
         return HttpResponseForbidden("No tienes permisos para editar este producto.")
 
     form = ProductForm(request.POST or None, request.FILES or None, instance=product)
-    if form.is_valid():
-        form.save()
-        messages.success(request, 'Producto actualizado correctamente.')
-        return redirect('dashboard')
+    if request.method == 'POST':
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Producto actualizado correctamente.')
+            return redirect('dashboard')
+        messages.warning(request, 'No se pudo actualizar el producto. Revisa los campos.')
 
     return render(request, 'store/product_form.html', {'form': form, 'titulo': 'Editar Producto'})
 
@@ -169,10 +171,12 @@ def category_create(request):
         return HttpResponseForbidden("No tienes permisos para crear categorías.")
 
     form = CategoryForm(request.POST or None)
-    if form.is_valid():
-        form.save()
-        messages.success(request, 'Categoría creada correctamente.')
-        return redirect('dashboard')
+    if request.method == 'POST':
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Categoría creada correctamente.')
+            return redirect('dashboard')
+        messages.warning(request, 'Revisa los datos de la categoría.')
 
     return render(request, 'store/product_form.html', {'form': form, 'titulo': 'Nueva Categoría'})
 
@@ -184,10 +188,12 @@ def category_update(request, pk):
 
     category = get_object_or_404(Category, pk=pk)
     form = CategoryForm(request.POST or None, instance=category)
-    if form.is_valid():
-        form.save()
-        messages.success(request, 'Categoría actualizada correctamente.')
-        return redirect('dashboard')
+    if request.method == 'POST':
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Categoría actualizada correctamente.')
+            return redirect('dashboard')
+        messages.warning(request, 'No se pudo actualizar la categoría.')
 
     return render(request, 'store/product_form.html', {'form': form, 'titulo': 'Editar Categoría'})
 

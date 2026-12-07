@@ -273,3 +273,234 @@ def cart_add(request, pk):
     cart_item.save()
     messages.success(request, f'"{product.name}" se agregó al carrito.')
     return redirect('cart_detail')
+
+
+# =====================================
+# ACTUALIZAR CANTIDAD DEL CARRITO
+# =====================================
+@login_required(login_url='login')
+@require_POST
+def cart_update(request, pk):
+    cart = get_object_or_404(Cart, user=request.user)
+
+    item = get_object_or_404(
+        CartItem,
+        pk=pk,
+        cart=cart
+    )
+
+    try:
+        quantity = int(request.POST.get('quantity', 1))
+    except (TypeError, ValueError):
+        messages.error(request, 'Cantidad no válida.')
+        return redirect('cart_detail')
+
+    if quantity <= 0:
+        item.delete()
+        messages.success(request, 'Producto eliminado del carrito.')
+    elif quantity > item.product.stock:
+        messages.error(
+            request,
+            f'Stock insuficiente. Disponible: {item.product.stock}.'
+        )
+    else:
+        item.quantity = quantity
+        item.save()
+        messages.success(request, 'Cantidad actualizada correctamente.')
+
+    return redirect('cart_detail')
+
+
+# =====================================
+# ELIMINAR PRODUCTO DEL CARRITO
+# =====================================
+@login_required(login_url='login')
+@require_POST
+def cart_remove(request, pk):
+    cart = get_object_or_404(Cart, user=request.user)
+
+    item = get_object_or_404(
+        CartItem,
+        pk=pk,
+        cart=cart
+    )
+
+    item.delete()
+    messages.success(request, 'Producto eliminado del carrito.')
+
+    return redirect('cart_detail')
+
+
+# =====================================
+# CARRITO DE COMPRAS
+# =====================================
+
+@login_required(login_url='login')
+def cart_detail(request):
+    cart, _ = Cart.objects.get_or_create(user=request.user)
+
+    items = CartItem.objects.filter(
+        cart=cart
+    ).select_related('product')
+
+    return render(request, 'store/cart_detail.html', {
+        'cart': cart,
+        'items': items,
+        'subtotal_general': cart.subtotal_general,
+        'total': cart.total,
+    })
+
+
+@login_required(login_url='login')
+@require_POST
+def cart_add(request, pk):
+    product = get_object_or_404(Product, pk=pk)
+
+    if product.stock <= 0:
+        messages.error(request, 'Producto agotado.')
+        return redirect('home')
+
+    try:
+        quantity = int(request.POST.get('quantity', 1))
+    except (TypeError, ValueError):
+        quantity = 1
+
+    if quantity <= 0:
+        messages.error(request, 'Cantidad no válida.')
+        return redirect('home')
+
+    cart, _ = Cart.objects.get_or_create(user=request.user)
+
+    item, created = CartItem.objects.get_or_create(
+        cart=cart,
+        product=product,
+        defaults={
+            'quantity': 0,
+            'unit_price': product.price
+        }
+    )
+
+    nueva_cantidad = item.quantity + quantity
+
+    if nueva_cantidad > product.stock:
+        if created:
+            item.delete()
+
+        messages.error(request, 'No hay suficiente stock.')
+        return redirect('home')
+
+    item.quantity = nueva_cantidad
+
+    if created:
+        item.unit_price = product.price
+
+    item.save()
+
+    messages.success(request, 'Producto agregado al carrito.')
+    return redirect('cart_detail')
+
+
+@login_required(login_url='login')
+@require_POST
+def cart_update(request, pk):
+    cart = get_object_or_404(Cart, user=request.user)
+
+    item = get_object_or_404(
+        CartItem,
+        pk=pk,
+        cart=cart
+    )
+
+    action = request.POST.get('action')
+
+    if action == 'increase':
+        if item.quantity < item.product.stock:
+            item.quantity += 1
+            item.save()
+            messages.success(request, 'Cantidad aumentada.')
+        else:
+            messages.error(request, 'No hay más existencias disponibles.')
+
+    elif action == 'decrease':
+        if item.quantity > 1:
+            item.quantity -= 1
+            item.save()
+            messages.success(request, 'Cantidad reducida.')
+        else:
+            messages.info(request, 'La cantidad mínima es 1.')
+
+    else:
+        messages.error(request, 'Acción no válida.')
+
+    return redirect('cart_detail')
+
+
+@login_required(login_url='login')
+@require_POST
+def cart_remove(request, pk):
+    cart = get_object_or_404(Cart, user=request.user)
+
+    item = get_object_or_404(
+        CartItem,
+        pk=pk,
+        cart=cart
+    )
+
+    item.delete()
+
+    messages.success(request, 'Producto eliminado del carrito.')
+
+    return redirect('cart_detail')
+
+@login_required(login_url='login')
+@require_POST
+def cart_checkout(request):
+    cart = get_object_or_404(Cart, user=request.user)
+
+    items = CartItem.objects.filter(
+        cart=cart
+    ).select_related('product')
+
+    if not items.exists():
+        messages.error(request, 'Tu carrito está vacío.')
+        return redirect('cart_detail')
+
+    with transaction.atomic():
+        items = list(
+            CartItem.objects.filter(
+                cart=cart
+            ).select_related('product').select_for_update()
+        )
+
+        # Verificar que haya productos y existencias suficientes
+        for item in items:
+            product = Product.objects.select_for_update().get(
+                pk=item.product_id
+            )
+
+            if item.quantity > product.stock:
+                messages.error(
+                    request,
+                    f'No hay existencias suficientes de {product.name}.'
+                )
+                return redirect('cart_detail')
+
+        total = sum(item.subtotal for item in items)
+
+        # Registrar la orden
+        Order.objects.create(
+            user=request.user,
+            total=total
+        )
+
+        # Descontar existencias
+        for item in items:
+            product = Product.objects.get(pk=item.product_id)
+            product.stock -= item.quantity
+            product.save(update_fields=['stock'])
+
+        # Vaciar carrito
+        CartItem.objects.filter(cart=cart).delete()
+
+    messages.success(request, '¡Tu compra se realizó correctamente!')
+    return redirect('cart_detail')

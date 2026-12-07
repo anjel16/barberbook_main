@@ -247,14 +247,17 @@
                 </div>
             </div>
 
+ 
             <!-- BOTONES DEL CARRITO -->
             <div class="px-6 pb-6 flex flex-col gap-3">
                 {% if product.is_available %}
                     {% if user.is_authenticated %}
                         <form method="POST" action="{% url 'cart_add' product.id %}" class="flex gap-2">
                             {% csrf_token %}
-                            <input type="number" name="quantity" value="1" min="1" max="{{ product.stock }}"
+                            <input type="number" name="quantity" value="1"
+                                   min="1" max="{{ product.stock }}"
                                    class="w-20 border border-gray-300 px-3 py-3 text-center text-sm font-bold">
+
                             <button type="submit"
                                 class="gold-button flex-1 text-center py-4 font-bold uppercase text-xs tracking-wider cursor-pointer">
                                 + Agregar al carrito
@@ -263,3 +266,24 @@
                     {% else %}
                         <a href="{% url 'login' %}"
                            class="block text-center bg-black text-white py-4 font-bold uppercase text-xs tracking-wider hover:bg-neutral-800 transition">
+                            Inicia sesión para comprar
+                        </a>
+                    {% endif %}
+                {% else %}
+                    <button disabled
+                        class="bg-gray-300 text-gray-600 py-4 font-bold uppercase text-xs cursor-not-allowed">
+                        Producto agotado
+                    </button>
+                {% endif %}
+            </div>
+
+        </article>
+        {% empty %}
+            <p class="col-span-full text-center text-gray-500 py-12">
+                No hay productos disponibles por el momento.
+            </p>
+        {% endfor %}
+    </div>
+</section>
+
+{% endblock %}

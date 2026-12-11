@@ -1,138 +1,492 @@
-{% extends 'store/base.html' %}
-{% block title %}Panel Administrativo | BarberBook{% endblock %}
+
+{% extends "store/base.html" %}
+
+{% block title %}Panel de administración | BarberBook{% endblock %}
 
 {% block content %}
-<div class="max-w-7xl mx-auto px-6 py-10">
+
+<section class="max-w-7xl mx-auto px-5 py-12">
 
     <!-- ENCABEZADO -->
-    <div class="flex flex-wrap justify-between items-center gap-4 mb-8">
+    <div class="flex flex-col md:flex-row justify-between md:items-center gap-5 mb-10">
+
         <div>
-            <h1 class="text-4xl font-bold text-[#171717] uppercase">Dashboard Administrativo</h1>
-            <p class="text-gray-600 text-sm">Control general de inventario, categorías, usuarios y ventas de BarberBook.</p>
+
+            <p class="text-orange-400 uppercase tracking-widest text-sm font-bold">
+                Administración
+            </p>
+
+            <h1 class="text-3xl md:text-4xl font-black mt-2">
+                Panel de <span class="text-orange-400">control</span>
+            </h1>
+
+            <p class="text-gray-400 mt-3">
+                Administra los productos y categorías de BarberBook.
+            </p>
+
         </div>
-        <div class="flex gap-3 flex-wrap">
-            <a href="{% url 'category_create' %}" class="border-2 border-[#171717] text-[#171717] px-5 py-2.5 text-xs font-bold tracking-wider hover:bg-[#171717] hover:text-white transition">
-                + NUEVA CATEGORÍA
+
+
+        <div class="flex flex-wrap gap-3">
+
+            <a href="{% url 'store:product_create' %}" class="btn-orange">
+                + Nuevo producto
             </a>
-            <a href="{% url 'product_create' %}" class="gold-button px-5 py-2.5 text-xs font-bold tracking-wider">
-                + NUEVO PRODUCTO
+
+            {% if user.is_superuser %}
+
+                <a href="{% url 'store:category_create' %}" class="btn-outline">
+                    + Nueva categoría
+                </a>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+
+    <!-- ESTADÍSTICAS -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-12">
+
+        <div class="barber-card p-6">
+
+            <p class="text-gray-400 text-sm">
+                Total de productos
+            </p>
+
+            <h2 class="text-3xl font-black text-orange-400 mt-3">
+                {{ total_products|default:0 }}
+            </h2>
+
+            <p class="text-gray-500 text-xs mt-2">
+                Productos registrados
+            </p>
+
+        </div>
+
+
+        <div class="barber-card p-6">
+
+            <p class="text-gray-400 text-sm">
+                Existencias totales
+            </p>
+
+            <h2 class="text-3xl font-black text-orange-400 mt-3">
+                {{ total_stock|default:0 }}
+            </h2>
+
+            <p class="text-gray-500 text-xs mt-2">
+                Unidades disponibles
+            </p>
+
+        </div>
+
+
+        <div class="barber-card p-6">
+
+            <p class="text-gray-400 text-sm">
+                Categorías registradas
+            </p>
+
+            <h2 class="text-3xl font-black text-orange-400 mt-3">
+                {{ categories|length }}
+            </h2>
+
+            <p class="text-gray-500 text-xs mt-2">
+                Clasificación de productos
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <!-- ACCESOS RÁPIDOS -->
+    <div class="mb-12">
+
+        <h2 class="text-2xl font-black mb-5">
+            Accesos rápidos
+        </h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+
+            <a href="{% url 'store:product_create' %}"
+               class="barber-card p-6 hover:border-orange-500/50 transition">
+
+                <div class="text-3xl text-orange-400 mb-4">+</div>
+
+                <h3 class="font-bold text-lg">
+                    Agregar producto
+                </h3>
+
+                <p class="text-gray-400 text-sm mt-2">
+                    Registra un nuevo producto en el catálogo.
+                </p>
+
             </a>
+
+
+            {% if user.is_superuser %}
+
+                <a href="{% url 'store:category_create' %}"
+                   class="barber-card p-6 hover:border-orange-500/50 transition">
+
+                    <div class="text-3xl text-orange-400 mb-4">▦</div>
+
+                    <h3 class="font-bold text-lg">
+                        Crear categoría
+                    </h3>
+
+                    <p class="text-gray-400 text-sm mt-2">
+                        Organiza los productos por categorías.
+                    </p>
+
+                </a>
+
+            {% endif %}
+
+
+            <a href="{% url 'store:home' %}#catalogo"
+               class="barber-card p-6 hover:border-orange-500/50 transition">
+
+                <div class="text-3xl text-orange-400 mb-4">⌕</div>
+
+                <h3 class="font-bold text-lg">
+                    Ver catálogo
+                </h3>
+
+                <p class="text-gray-400 text-sm mt-2">
+                    Consulta cómo aparecen los productos.
+                </p>
+
+            </a>
+
         </div>
+
     </div>
 
-    <!-- TARJETAS DE INDICADORES (6 KPIs) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
-        <div class="bg-[#171717] text-white p-6 border-b-4 border-[#b58a3b] shadow">
-            <p class="text-xs text-gray-400 uppercase tracking-widest">Total de Productos</p>
-            <p class="text-4xl font-bold mt-2 gold-text">{{ total_products }}</p>
+
+    <!-- GESTIÓN DE PRODUCTOS -->
+    <div class="mb-12">
+
+        <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+
+            <div>
+
+                <h2 class="text-2xl font-black">
+                    Gestión de productos
+                </h2>
+
+                <p class="text-gray-400 text-sm mt-2">
+                    Consulta y administra tus productos registrados.
+                </p>
+
+            </div>
+
+            <a href="{% url 'store:product_create' %}" class="btn-orange">
+                + Agregar producto
+            </a>
+
         </div>
-        <div class="bg-[#171717] text-white p-6 border-b-4 border-[#b58a3b] shadow">
-            <p class="text-xs text-gray-400 uppercase tracking-widest">Total de Categorías</p>
-            <p class="text-4xl font-bold mt-2 gold-text">{{ total_categories }}</p>
+
+
+        <div class="barber-card overflow-hidden">
+
+            {% if products %}
+
+                <div class="overflow-x-auto">
+
+                    <table class="w-full text-left min-w-[650px]">
+
+                        <thead class="bg-white/[0.04] border-b border-white/10">
+
+                            <tr>
+
+                                <th class="p-4 text-gray-400 text-sm font-semibold">
+                                    Producto
+                                </th>
+
+                                <th class="p-4 text-gray-400 text-sm font-semibold">
+                                    Precio
+                                </th>
+
+                                <th class="p-4 text-gray-400 text-sm font-semibold">
+                                    Existencias
+                                </th>
+
+                                <th class="p-4 text-gray-400 text-sm font-semibold">
+                                    Estado
+                                </th>
+
+                                <th class="p-4 text-gray-400 text-sm font-semibold">
+                                    Acciones
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody>
+
+                            {% for product in products %}
+
+                                <tr class="border-b border-white/10 last:border-0 hover:bg-white/[0.02]">
+
+                                    <td class="p-4">
+
+                                        <div class="flex items-center gap-3">
+
+                                            {% if product.image %}
+
+                                                <img
+                                                    src="{{ product.image.url }}"
+                                                    alt="{{ product.name }}"
+                                                    class="w-12 h-12 rounded-lg object-cover"
+                                                >
+
+                                            {% else %}
+
+                                                <div class="w-12 h-12 rounded-lg bg-barber-dark flex items-center justify-center text-gray-500 text-xs">
+                                                    N/A
+                                                </div>
+
+                                            {% endif %}
+
+                                            <span class="font-semibold">
+                                                {{ product.name }}
+                                            </span>
+
+                                        </div>
+
+                                    </td>
+
+
+                                    <td class="p-4 text-orange-400 font-bold">
+                                        ${{ product.price|floatformat:2 }}
+                                    </td>
+
+
+                                    <td class="p-4 text-gray-300">
+                                        {{ product.stock }}
+                                    </td>
+
+
+                                    <td class="p-4">
+
+                                        {% if product.stock > 0 %}
+
+                                            <span class="text-green-400 bg-green-500/10 px-3 py-1 rounded-full text-xs">
+                                                Disponible
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="text-red-400 bg-red-500/10 px-3 py-1 rounded-full text-xs">
+                                                Agotado
+                                            </span>
+
+                                        {% endif %}
+
+                                    </td>
+
+
+                                    <td class="p-4">
+
+                                        <div class="flex items-center gap-3">
+
+                                            <a href="{% url 'store:product_detail' product.id %}"
+                                               class="text-blue-400 hover:text-blue-300 text-sm">
+                                                Ver
+                                            </a>
+
+                                            <a href="{% url 'store:product_update' product.id %}"
+                                               class="text-orange-400 hover:text-orange-300 text-sm">
+                                                Editar
+                                            </a>
+
+                                            <a href="{% url 'store:product_delete' product.id %}"
+                                               class="text-red-400 hover:text-red-300 text-sm">
+                                                Eliminar
+                                            </a>
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <div class="text-center py-12 px-5">
+
+                    <h3 class="text-xl font-bold">
+                        No tienes productos registrados
+                    </h3>
+
+                    <p class="text-gray-400 mt-2">
+                        Agrega tu primer producto para comenzar.
+                    </p>
+
+                    <a href="{% url 'store:product_create' %}"
+                       class="btn-orange inline-block mt-5">
+                        Crear producto
+                    </a>
+
+                </div>
+
+            {% endif %}
+
         </div>
-        <div class="bg-[#171717] text-white p-6 border-b-4 border-emerald-500 shadow">
-            <p class="text-xs text-gray-400 uppercase tracking-widest">Con Stock Disponible</p>
-            <p class="text-4xl font-bold mt-2 text-emerald-400">{{ available_products }}</p>
-        </div>
-        <div class="bg-[#171717] text-white p-6 border-b-4 border-red-500 shadow">
-            <p class="text-xs text-gray-400 uppercase tracking-widest">Stock Bajo o Agotado (≤5)</p>
-            <p class="text-4xl font-bold mt-2 text-red-400">{{ low_or_out_stock }}</p>
-        </div>
-        <div class="bg-[#171717] text-white p-6 border-b-4 border-[#b58a3b] shadow">
-            <p class="text-xs text-gray-400 uppercase tracking-widest">Usuarios Registrados</p>
-            <p class="text-4xl font-bold mt-2 gold-text">{{ total_users }}</p>
-        </div>
-        <div class="bg-[#171717] text-white p-6 border-b-4 border-sky-500 shadow">
-            <p class="text-xs text-gray-400 uppercase tracking-widest">Ventas Realizadas</p>
-            <p class="text-4xl font-bold mt-2 text-sky-400">{{ total_sales }}</p>
-        </div>
+
     </div>
 
-    <!-- TABLA CRUD: PRODUCTOS -->
-    <div class="bg-white border border-[#e5dfd2] shadow-sm mb-10">
-        <div class="bg-[#171717] text-white px-6 py-4 flex justify-between items-center">
-            <h2 class="text-xl font-bold tracking-wide">GESTIÓN DE PRODUCTOS</h2>
-            <a href="{% url 'product_create' %}" class="text-xs gold-text font-bold hover:underline">+ Agregar</a>
+
+    <!-- GESTIÓN DE CATEGORÍAS -->
+    {% if user.is_superuser %}
+
+        <div class="mb-12">
+
+            <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+
+                <div>
+
+                    <h2 class="text-2xl font-black">
+                        Gestión de categorías
+                    </h2>
+
+                    <p class="text-gray-400 text-sm mt-2">
+                        Organiza los productos de tu catálogo.
+                    </p>
+
+                </div>
+
+                <a href="{% url 'store:category_create' %}" class="btn-orange">
+                    + Nueva categoría
+                </a>
+
+            </div>
+
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+
+                {% for category in categories %}
+
+                    <article class="barber-card p-6">
+
+                        <div class="flex justify-between items-start gap-3">
+
+                            <div class="min-w-0">
+
+                                <h3 class="font-bold text-lg break-words">
+                                    {{ category.name }}
+                                </h3>
+
+                                <p class="text-gray-400 text-sm mt-2">
+                                    {{ category.description|default:"Sin descripción" }}
+                                </p>
+
+                            </div>
+
+                            <div class="w-10 h-10 rounded-lg bg-orange-500/10 text-orange-400 flex items-center justify-center font-black flex-shrink-0">
+                                C
+                            </div>
+
+                        </div>
+
+
+                        <div class="flex gap-4 mt-6 pt-4 border-t border-white/10">
+
+                            <a href="{% url 'store:category_update' category.id %}"
+                               class="text-orange-400 hover:text-orange-300 text-sm font-semibold">
+                                Editar
+                            </a>
+
+                            <a href="{% url 'store:category_delete' category.id %}"
+                               class="text-red-400 hover:text-red-300 text-sm font-semibold">
+                                Eliminar
+                            </a>
+
+                        </div>
+
+                    </article>
+
+                {% empty %}
+
+                    <div class="barber-card p-6 text-gray-400">
+                        Todavía no hay categorías registradas.
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
         </div>
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-                <thead>
-                    <tr class="bg-[#faf9f6] border-b border-gray-200 text-xs uppercase text-gray-600">
-                        <th class="py-3 px-4">Imagen</th>
-                        <th class="py-3 px-4">Producto</th>
-                        <th class="py-3 px-4">Precio</th>
-                        <th class="py-3 px-4">Stock</th>
-                        <th class="py-3 px-4">Propietario</th>
-                        <th class="py-3 px-4 text-right">Acciones</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-200 text-sm">
-                    {% for product in products %}
-                    <tr class="hover:bg-[#faf9f6]">
-                        <td class="py-3 px-4">
-                            {% if product.image %}
-                                <img src="{{ product.image.url }}" alt="{{ product.name }}" class="w-12 h-12 object-cover border border-gray-300">
-                            {% else %}
-                                <span class="text-xs text-gray-400">Sin imagen</span>
-                            {% endif %}
-                        </td>
-                        <td class="py-3 px-4 font-semibold text-[#171717]">{{ product.name }}</td>
-                        <td class="py-3 px-4 font-bold gold-text">${{ product.price }}</td>
-                        <td class="py-3 px-4">
-                            {% if product.stock == 0 %}
-                                <span class="bg-red-100 text-red-800 text-xs font-bold px-2.5 py-1">Agotado (0)</span>
-                            {% elif product.stock <= 5 %}
-                                <span class="bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-1">Bajo ({{ product.stock }} uds.)</span>
-                            {% else %}
-                                <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1">{{ product.stock }} uds.</span>
-                            {% endif %}
-                        </td>
-                        <td class="py-3 px-4 text-gray-500">{{ product.owner.username }}</td>
-                        <td class="py-3 px-4 text-right space-x-2">
-                            <a href="{% url 'product_update' product.id %}" class="inline-block bg-amber-600 text-white px-3 py-1.5 text-xs font-bold hover:bg-amber-700 transition">Editar</a>
-                            <a href="{% url 'product_delete' product.id %}" class="inline-block bg-red-700 text-white px-3 py-1.5 text-xs font-bold hover:bg-red-800 transition">Eliminar</a>
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr><td colspan="6" class="py-6 text-center text-gray-500">No hay productos registrados todavía.</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+
+    {% endif %}
+
+
+    <!-- PEDIDOS -->
+    {% if orders %}
+
+        <div>
+
+            <h2 class="text-2xl font-black mb-6">
+                Pedidos recientes
+            </h2>
+
+            <div class="barber-card p-6">
+
+                {% for order in orders %}
+
+                    <div class="flex flex-wrap justify-between gap-3 py-4 border-b border-white/10 last:border-0">
+
+                        <div>
+
+                            <p class="font-bold">
+                                Pedido #{{ order.id }}
+                            </p>
+
+                            <p class="text-gray-400 text-sm mt-1">
+                                {{ order.created_at|date:"d/m/Y H:i" }}
+                            </p>
+
+                        </div>
+
+                        <p class="text-orange-400 font-bold">
+                            ${{ order.total|floatformat:2 }}
+                        </p>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
         </div>
+
+    {% endif %}
+
+
+    <!-- VOLVER -->
+    <div class="mt-12">
+
+        <a href="{% url 'store:home' %}"
+           class="text-gray-400 hover:text-orange-400 text-sm">
+            ← Volver al inicio
+        </a>
+
     </div>
 
-    <!-- TABLA CRUD: CATEGORÍAS -->
-    <div class="bg-white border border-[#e5dfd2] shadow-sm">
-        <div class="bg-[#171717] text-white px-6 py-4 flex justify-between items-center">
-            <h2 class="text-xl font-bold tracking-wide">GESTIÓN DE CATEGORÍAS</h2>
-            <a href="{% url 'category_create' %}" class="text-xs gold-text font-bold hover:underline">+ Agregar</a>
-        </div>
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-                <thead>
-                    <tr class="bg-[#faf9f6] border-b border-gray-200 text-xs uppercase text-gray-600">
-                        <th class="py-3 px-4">Nombre</th>
-                        <th class="py-3 px-4">Descripción</th>
-                        <th class="py-3 px-4 text-right">Acciones</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-200 text-sm">
-                    {% for cat in categories %}
-                    <tr class="hover:bg-[#faf9f6]">
-                        <td class="py-3 px-4 font-semibold text-[#171717]">{{ cat.name }}</td>
-                        <td class="py-3 px-4 text-gray-600">{{ cat.description|default:"Sin descripción" }}</td>
-                        <td class="py-3 px-4 text-right space-x-2">
-                            <a href="{% url 'category_update' cat.id %}" class="inline-block bg-amber-600 text-white px-3 py-1.5 text-xs font-bold hover:bg-amber-700 transition">Editar</a>
-                            <a href="{% url 'category_delete' cat.id %}" class="inline-block bg-red-700 text-white px-3 py-1.5 text-xs font-bold hover:bg-red-800 transition">Eliminar</a>
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr><td colspan="3" class="py-6 text-center text-gray-500">No hay categorías registradas todavía.</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
+</section>
 
-</div>
 {% endblock %}

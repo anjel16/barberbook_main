@@ -1,286 +1,270 @@
-{% extends 'store/base.html' %}
+
+{% extends "store/base.html" %}
 
 {% block title %}Mi carrito | BarberBook{% endblock %}
 
 {% block content %}
 
-<style>
-    .cart-container {
-        max-width: 1200px;
-        margin: auto;
-        padding: 40px 20px;
-    }
+<section class="max-w-7xl mx-auto px-5 py-12">
 
-    .cart-title {
-        color: #b58a3b;
-        font-weight: bold;
-        margin-bottom: 30px;
-    }
+    <!-- ENCABEZADO -->
+    <div class="mb-10">
 
-    .cart-card {
-        background: #171717;
-        color: white;
-        border: 1px solid #b58a3b;
-        border-radius: 12px;
-        margin-bottom: 20px;
-    }
+        <p class="text-orange-400 uppercase tracking-widest text-sm font-bold">
+            Tus compras
+        </p>
 
-    .product-img {
-        width: 100%;
-        height: 140px;
-        object-fit: contain;
-        background: #242424;
-        border-radius: 8px;
-    }
+        <h1 class="text-3xl md:text-4xl font-black mt-2">
+            Mi <span class="text-orange-400">carrito</span>
+        </h1>
 
-    .gold {
-        color: #d6ae65;
-    }
+        <p class="text-gray-400 mt-3">
+            Revisa tus productos antes de finalizar tu pedido.
+        </p>
 
-    .gold-btn {
-        background: #b58a3b;
-        color: black;
-        border: none;
-        font-weight: bold;
-        padding: 12px 18px;
-        border-radius: 6px;
-        transition: 0.3s;
-        cursor: pointer;
-    }
+    </div>
 
-    .gold-btn:hover {
-        background: #d6ae65;
-    }
-
-    .outline-gold-btn {
-        background: transparent;
-        color: #d6ae65;
-        border: 1px solid #b58a3b;
-        font-weight: bold;
-        padding: 12px 18px;
-        border-radius: 6px;
-        transition: 0.3s;
-        text-align: center;
-        display: block;
-    }
-
-    .outline-gold-btn:hover {
-        background: #b58a3b;
-        color: black;
-    }
-
-    .quantity-btn {
-        background: #292929;
-        border: 1px solid #b58a3b;
-        color: #d6ae65;
-        width: 35px;
-        height: 35px;
-        border-radius: 5px;
-        cursor: pointer;
-    }
-
-    .summary {
-        background: #171717;
-        color: white;
-        border: 1px solid #b58a3b;
-        border-radius: 12px;
-        padding: 25px;
-    }
-</style>
-
-<div class="cart-container">
-
-    <h1 class="cart-title text-3xl">
-        🛒 MI CARRITO
-    </h1>
 
     {% if items %}
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
-        <!-- LISTA DE PRODUCTOS -->
-        <div class="lg:col-span-8">
+            <!-- PRODUCTOS -->
+            <div class="lg:col-span-2 space-y-5">
 
-            {% for item in items %}
-            <div class="cart-card p-5">
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                {% for item in items %}
 
-                    <!-- IMAGEN -->
-                    <div class="md:col-span-3">
-                        {% if item.product.image %}
-                            <img src="{{ item.product.image.url }}"
-                                 class="product-img"
-                                 alt="{{ item.product.name }}">
-                        {% else %}
-                            <div class="product-img flex items-center justify-center text-gray-400 text-sm">
-                                Sin imagen
+                    <article class="barber-card p-5">
+
+                        <div class="flex flex-col sm:flex-row gap-5">
+
+                            <!-- IMAGEN -->
+                            <div class="w-full sm:w-36 h-36 bg-black rounded-xl overflow-hidden flex-shrink-0">
+
+                                {% if item.product.image %}
+
+                                    <img
+                                        src="{{ item.product.image.url }}"
+                                        alt="{{ item.product.name }}"
+                                        class="w-full h-full object-cover"
+                                    >
+
+                                {% else %}
+
+                                    <div class="w-full h-full flex items-center justify-center text-gray-500 text-sm">
+                                        Sin imagen
+                                    </div>
+
+                                {% endif %}
+
                             </div>
-                        {% endif %}
-                    </div>
 
-                    <!-- INFORMACIÓN -->
-                    <div class="md:col-span-4 space-y-1">
-                        <h5 class="text-lg font-bold">{{ item.product.name }}</h5>
-                        <p class="gold text-sm">
-                            Precio: ${{ item.unit_price }}
-                        </p>
-                        <p class="text-xs text-gray-400">
-                            Stock disponible: {{ item.product.stock }} uds.
-                        </p>
-                        <p class="text-sm">
-                            Subtotal:
-                            <strong class="gold">
-                                ${{ item.subtotal }}
-                            </strong>
-                        </p>
-                    </div>
 
-                    <!-- CANTIDAD Y BOTONES -->
-                    <div class="md:col-span-5">
-                        <p class="text-sm mb-2">Cantidad:</p>
+                            <!-- INFORMACIÓN -->
+                            <div class="flex-1 min-w-0">
 
-                        <div class="flex items-center gap-3 mb-3">
-                            <form method="POST" action="{% url 'cart_update' item.id %}">
-                                {% csrf_token %}
-                                <input type="hidden" name="action" value="decrease">
-                                <button type="submit" class="quantity-btn">-</button>
-                            </form>
+                                <div class="flex flex-wrap justify-between gap-3">
 
-                            <strong class="text-lg">{{ item.quantity }}</strong>
+                                    <div>
 
-                            <form method="POST" action="{% url 'cart_update' item.id %}">
-                                {% csrf_token %}
-                                <input type="hidden" name="action" value="increase">
-                                <button type="submit" class="quantity-btn">+</button>
-                            </form>
+                                        <h2 class="text-lg font-bold">
+                                            {{ item.product.name }}
+                                        </h2>
+
+                                        <p class="text-gray-400 text-sm mt-1">
+                                            Precio unitario:
+                                            ${{ item.product.price|floatformat:2 }}
+                                        </p>
+
+                                    </div>
+
+                                    <p class="text-orange-400 font-black text-lg">
+                                        ${{ item.subtotal|floatformat:2 }}
+                                    </p>
+
+                                </div>
+
+
+                                <!-- ACTUALIZAR CANTIDAD -->
+                                <div class="flex flex-wrap items-end justify-between gap-4 mt-6">
+
+                                    <form
+                                        method="POST"
+                                        action="{% url 'store:cart_update' item.id %}"
+                                        class="flex items-end gap-3">
+
+                                        {% csrf_token %}
+
+                                        <div class="w-24">
+
+                                            <label for="quantity-{{ item.id }}" class="form-label">
+                                                Cantidad
+                                            </label>
+
+                                            <input
+                                                type="number"
+                                                id="quantity-{{ item.id }}"
+                                                name="quantity"
+                                                value="{{ item.quantity }}"
+                                                min="1"
+                                                max="{{ item.product.stock }}"
+                                                required
+                                                class="form-control"
+                                            >
+
+                                        </div>
+
+                                        <button type="submit" class="btn-outline">
+                                            Actualizar
+                                        </button>
+
+                                    </form>
+
+
+                                    <!-- ELIMINAR -->
+                                    <form
+                                        method="POST"
+                                        action="{% url 'store:cart_remove' item.id %}">
+
+                                        {% csrf_token %}
+
+                                        <button
+                                            type="submit"
+                                            class="text-red-400 hover:text-red-300 text-sm font-semibold"
+                                            onclick="return confirm('¿Eliminar este producto del carrito?');">
+
+                                            Eliminar
+
+                                        </button>
+
+                                    </form>
+
+                                </div>
+
+                            </div>
+
                         </div>
 
-                        <form method="POST"
-                              action="{% url 'cart_remove' item.id %}"
-                              onsubmit="return confirm('¿Deseas eliminar este producto?');">
-                            {% csrf_token %}
-                            <button type="submit" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-2 rounded transition">
-                                🗑️ Eliminar
-                            </button>
-                        </form>
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+
+            <!-- RESUMEN -->
+            <aside class="lg:col-span-1">
+
+                <div class="barber-card p-6 sticky top-24">
+
+                    <h2 class="text-xl font-black mb-6">
+                        Resumen del pedido
+                    </h2>
+
+
+                    <div class="flex justify-between text-gray-400 mb-4">
+
+                        <span>Productos</span>
+
+                        <span>
+                            {{ cart.cantidad_productos }}
+                        </span>
+
                     </div>
 
-                </div>
-            </div>
-            {% endfor %}
 
-        </div>
+                    <div class="flex justify-between text-gray-400 mb-5">
 
-        <!-- RESUMEN DE COMPRA -->
-        <div class="lg:col-span-4">
-            <div class="summary sticky top-28">
-                <h4 class="gold text-xl font-bold mb-4">
-                    RESUMEN DE COMPRA
-                </h4>
+                        <span>Subtotal</span>
 
-                <div class="flex justify-between mb-3 text-sm">
-                    <span>Subtotal:</span>
-                    <strong>${{ subtotal_general }}</strong>
-                </div>
+                        <span>
+                            ${{ cart.subtotal_general|floatformat:2 }}
+                        </span>
 
-                <hr class="border-gray-700 my-4">
+                    </div>
 
-                <div class="flex justify-between items-center mb-6">
-                    <h5 class="text-lg font-bold">Total:</h5>
-                    <h4 class="gold text-2xl font-bold">${{ total }}</h4>
-                </div>
 
-                <div class="flex flex-col gap-3">
-                    <button type="button"
-                            onclick="abrirModalCompra()"
-                            class="gold-btn w-full text-center tracking-wider">
-                        FINALIZAR COMPRA
-                    </button>
+                    <div class="border-t border-white/10 pt-5">
 
-                    <a href="{% url 'home' %}#catalogo" class="outline-gold-btn w-full tracking-wider">
-                        CONTINUAR COMPRANDO
+                        <div class="flex justify-between items-center gap-3">
+
+                            <span class="font-bold">
+                                Total
+                            </span>
+
+                            <span class="text-2xl font-black text-orange-400">
+                                ${{ cart.total|floatformat:2 }}
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <form method="POST"
+                          action="{% url 'store:cart_checkout' %}"
+                          class="mt-7">
+
+                        {% csrf_token %}
+
+                        <button
+                            type="submit"
+                            class="btn-orange w-full"
+                            onclick="return confirm('¿Confirmas que deseas finalizar tu pedido?');">
+
+                            Finalizar compra
+
+                        </button>
+
+                    </form>
+
+
+                    <a href="{% url 'store:home' %}#catalogo"
+                       class="btn-outline block text-center mt-3">
+
+                        Seguir comprando
+
                     </a>
+
+
+                    <p class="text-gray-500 text-xs text-center mt-5">
+                        Revisa las cantidades antes de confirmar tu pedido.
+                    </p>
+
                 </div>
-            </div>
+
+            </aside>
+
         </div>
-
-    </div>
-
-    <!-- MODAL DE CONFIRMACIÓN AL DAR CLIC EN FINALIZAR COMPRA -->
-    <div id="modalFinalizarCompra" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
-        <div class="bg-[#171717] text-white border-2 border-[#b58a3b] rounded-xl max-w-md w-full shadow-2xl overflow-hidden">
-            <div class="flex justify-between items-center p-5 border-b border-gray-700">
-                <h5 class="text-xl font-bold gold">Confirmar Pedido</h5>
-                <button type="button" onclick="cerrarModalCompra()" class="text-gray-400 hover:text-white text-xl font-bold">
-                    ✕
-                </button>
-            </div>
-
-            <div class="p-6 space-y-3">
-                <p class="text-base">
-                    El total de tu pedido es de <strong class="gold text-lg">${{ total }}</strong>.
-                </p>
-                <p class="text-gray-400 text-sm">
-                    ¿Deseas confirmar y procesar tu compra en BarberBook? Se descontarán las existencias del inventario.
-                </p>
-            </div>
-
-            <div class="flex justify-end gap-3 p-5 border-t border-gray-700 bg-neutral-900">
-                <button type="button"
-                        onclick="cerrarModalCompra()"
-                        class="border border-gray-500 text-gray-300 hover:bg-gray-800 px-4 py-2 rounded text-sm font-semibold transition">
-                    Seguir revisando
-                </button>
-
-                <form method="POST" action="{% url 'cart_checkout' %}">
-                    {% csrf_token %}
-                    <button type="submit" class="gold-btn text-sm">
-                        Confirmar Compra
-                    </button>
-                </form>
-            </div>
-        </div>
-    </div>
 
     {% else %}
 
-    <!-- CARRITO VACÍO -->
-    <div class="summary text-center py-12">
-        <div class="text-5xl mb-3">🛒</div>
-        <h3 class="gold text-2xl font-bold mt-3">
-            TU CARRITO ESTÁ VACÍO
-        </h3>
-        <p class="text-gray-400 mt-2">
-            Todavía no has agregado productos a tu carrito.
-        </p>
-        <a href="{% url 'home' %}#catalogo" class="gold-btn inline-block mt-6">
-            IR AL CATÁLOGO
-        </a>
-    </div>
+        <!-- CARRITO VACÍO -->
+        <div class="barber-card text-center py-16 px-6">
+
+            <div class="text-6xl text-orange-400 mb-6">
+                🛒
+            </div>
+
+            <h2 class="text-2xl font-black">
+                Tu carrito está vacío
+            </h2>
+
+            <p class="text-gray-400 mt-3">
+                Todavía no has agregado productos.
+            </p>
+
+            <a href="{% url 'store:home' %}#catalogo"
+               class="btn-orange inline-block mt-7">
+
+                Explorar productos
+
+            </a>
+
+        </div>
 
     {% endif %}
 
-</div>
-
-<script>
-    function abrirModalCompra() {
-        const modal = document.getElementById('modalFinalizarCompra');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-    }
-
-    function cerrarModalCompra() {
-        const modal = document.getElementById('modalFinalizarCompra');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-    }
-
-    window.addEventListener('click', function(event) {
-        const modal = document.getElementById('modalFinalizarCompra');
-        if (event.target === modal) {
-            cerrarModalCompra();
-        }
-    });
-</script>
+</section>
 
 {% endblock %}

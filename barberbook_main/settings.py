@@ -21,7 +21,7 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# =========================================================
+# =========================================================	
 # SEGURIDAD
 # =========================================================
 
@@ -36,14 +36,11 @@ DEBUG = os.environ.get(
 ).lower() == "true"
 
 ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.environ.get(
-        "DJANGO_ALLOWED_HOSTS",
-        "localhost,127.0.0.1"
-    ).split(",")
-    if host.strip()
+    "barberbookmain.vercel.app",
+    ".vercel.app",
+    "localhost",
+    "127.0.0.1",
 ]
-
 
 # =========================================================
 # APLICACIONES

@@ -13,13 +13,11 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 
-
 # =========================================================
 # RUTAS DEL PROYECTO
 # =========================================================
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-
 
 # =========================================================
 # SEGURIDAD
@@ -47,7 +45,6 @@ CSRF_TRUSTED_ORIGINS = [
     "https://*.up.railway.app",
 ]
 
-
 # =========================================================
 # APLICACIONES
 # =========================================================
@@ -63,13 +60,13 @@ INSTALLED_APPS = [
     "store",
 ]
 
-
 # =========================================================
 # MIDDLEWARE
 # =========================================================
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -78,7 +75,6 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
-
 
 # =========================================================
 # URLS Y PLANTILLAS
@@ -109,7 +105,6 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "barberbook_main.wsgi.application"
 
-
 # =========================================================
 # BASE DE DATOS
 # =========================================================
@@ -121,13 +116,11 @@ DATABASES = {
     }
 }
 
-
 # =========================================================
 # MODELO DE USUARIO
 # =========================================================
 
 AUTH_USER_MODEL = "store.User"
-
 
 # =========================================================
 # VALIDACIÓN DE CONTRASEÑAS
@@ -160,7 +153,6 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-
 # =========================================================
 # IDIOMA Y ZONA HORARIA
 # =========================================================
@@ -172,7 +164,6 @@ TIME_ZONE = "America/Tijuana"
 USE_I18N = True
 
 USE_TZ = True
-
 
 # =========================================================
 # ARCHIVOS ESTÁTICOS
@@ -186,7 +177,6 @@ STATICFILES_DIRS = [
 
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-
 # =========================================================
 # ARCHIVOS MULTIMEDIA
 # =========================================================
@@ -194,7 +184,6 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 
 MEDIA_ROOT = BASE_DIR / "media"
-
 
 # =========================================================
 # AUTENTICACIÓN
@@ -206,7 +195,6 @@ LOGIN_REDIRECT_URL = "store:home"
 
 LOGOUT_REDIRECT_URL = "store:home"
 
-
 # =========================================================
 # CONFIGURACIÓN GENERAL
 # =========================================================
@@ -216,7 +204,6 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 EMAIL_BACKEND = (
     "django.core.mail.backends.console.EmailBackend"
 )
-
 
 # =========================================================
 # SEGURIDAD ADICIONAL
@@ -229,4 +216,3 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 SESSION_COOKIE_HTTPONLY = True
 
 CSRF_COOKIE_HTTPONLY = True
-

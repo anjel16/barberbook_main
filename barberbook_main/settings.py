@@ -21,7 +21,7 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# =========================================================	
+# =========================================================
 # SEGURIDAD
 # =========================================================
 
@@ -36,11 +36,17 @@ DEBUG = os.environ.get(
 ).lower() == "true"
 
 ALLOWED_HOSTS = [
-    "barberbookmain.vercel.app",
-    ".vercel.app",
+    "barberbookmain-production.up.railway.app",
+    ".up.railway.app",
     "localhost",
     "127.0.0.1",
 ]
+
+CSRF_TRUSTED_ORIGINS = [
+    "https://railway.app",
+    "https://*.up.railway.app",
+]
+
 
 # =========================================================
 # APLICACIONES
@@ -223,3 +229,4 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 SESSION_COOKIE_HTTPONLY = True
 
 CSRF_COOKIE_HTTPONLY = True
+
